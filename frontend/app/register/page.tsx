@@ -1,33 +1,79 @@
 "use client";
 
-import { useState } from "react";
+import React, { useState } from "react";
 import { useRouter } from "next/navigation";
 
 export default function RegisterPage() {
   const router = useRouter();
 
-  const [name, setName] = useState("");
+  const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
 
-  const [error, setError] = useState("");
+  const [errorMessage, setErrorMessage] = useState("");
+  const [isLoading, setIsLoading] = useState(false);
 
-  function handleRegister(e: React.FormEvent<HTMLFormElement>) {
-    e.preventDefault();
+  const handleRegister = async (
+    event: React.FormEvent<HTMLFormElement>
+  ) => {
+    event.preventDefault();
 
-    setError("");
+    setErrorMessage("");
 
     if (password !== confirmPassword) {
-      setError("Passwords do not match.");
+      setErrorMessage("Passwords do not match.");
       return;
     }
 
-    // Registration API will be connected here
-    alert("Registration API will be connected to the backend.");
+    if (password.length < 6) {
+      setErrorMessage("Password must be at least 6 characters.");
+      return;
+    }
 
-    router.push("/login");
-  }
+    try {
+      setIsLoading(true);
+
+      const response = await fetch(
+        "http://127.0.0.1:8000/auth/register",
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            username: email,
+            email: email,
+            password: password,
+            role: "user",
+          }),
+        }
+      );
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        setErrorMessage(
+          typeof data.detail === "string"
+            ? data.detail
+            : "Registration failed."
+        );
+        return;
+      }
+
+      alert("Account created successfully!");
+
+      router.push("/login");
+    } catch (error) {
+      console.error("Registration error:", error);
+
+      setErrorMessage(
+        "Unable to connect to the backend. Make sure FastAPI is running."
+      );
+    } finally {
+      setIsLoading(false);
+    }
+  };
 
   return (
     <main
@@ -70,14 +116,13 @@ export default function RegisterPage() {
         </p>
 
         <form onSubmit={handleRegister}>
-          {/* Name */}
           <label>Full Name</label>
 
           <input
             type="text"
             placeholder="Enter your name"
-            value={name}
-            onChange={(e) => setName(e.target.value)}
+            value={fullName}
+            onChange={(event) => setFullName(event.target.value)}
             required
             style={{
               width: "100%",
@@ -88,14 +133,13 @@ export default function RegisterPage() {
             }}
           />
 
-          {/* Email */}
           <label>Email ID</label>
 
           <input
             type="email"
             placeholder="Enter your Email ID"
             value={email}
-            onChange={(e) => setEmail(e.target.value)}
+            onChange={(event) => setEmail(event.target.value)}
             required
             style={{
               width: "100%",
@@ -106,14 +150,13 @@ export default function RegisterPage() {
             }}
           />
 
-          {/* Password */}
           <label>Password</label>
 
           <input
             type="password"
             placeholder="Create a Password"
             value={password}
-            onChange={(e) => setPassword(e.target.value)}
+            onChange={(event) => setPassword(event.target.value)}
             required
             style={{
               width: "100%",
@@ -124,14 +167,15 @@ export default function RegisterPage() {
             }}
           />
 
-          {/* Confirm Password */}
           <label>Confirm Password</label>
 
           <input
             type="password"
             placeholder="Confirm your Password"
             value={confirmPassword}
-            onChange={(e) => setConfirmPassword(e.target.value)}
+            onChange={(event) =>
+              setConfirmPassword(event.target.value)
+            }
             required
             style={{
               width: "100%",
@@ -142,34 +186,38 @@ export default function RegisterPage() {
             }}
           />
 
-          {error && (
+          {errorMessage && (
             <p
               style={{
                 color: "#dc2626",
                 background: "#fee2e2",
                 padding: "10px",
                 borderRadius: "6px",
+                marginBottom: "15px",
               }}
             >
-              {error}
+              {errorMessage}
             </p>
           )}
 
           <button
             type="submit"
+            disabled={isLoading}
             style={{
               width: "100%",
-              background: "#2563eb",
+              background: isLoading ? "#93c5fd" : "#2563eb",
               color: "white",
               border: "none",
               padding: "14px",
               borderRadius: "8px",
-              cursor: "pointer",
+              cursor: isLoading ? "not-allowed" : "pointer",
               fontSize: "16px",
               fontWeight: "600",
             }}
           >
-            Create Account
+            {isLoading
+              ? "Creating Account..."
+              : "Create Account"}
           </button>
         </form>
 
@@ -182,6 +230,7 @@ export default function RegisterPage() {
         >
           Already have an account?{" "}
           <button
+            type="button"
             onClick={() => router.push("/login")}
             style={{
               background: "none",

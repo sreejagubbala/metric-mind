@@ -1,8 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import React, { useState } from "react";
 import { useRouter } from "next/navigation";
-import Logo from "./Logo";
 
 export default function LoginForm() {
   const router = useRouter();
@@ -10,19 +9,19 @@ export default function LoginForm() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
 
-  const [error, setError] = useState("");
-  const [loading, setLoading] = useState(false);
+  const [errorMessage, setErrorMessage] = useState("");
+  const [isLoading, setIsLoading] = useState(false);
 
-  async function handleLogin(
-    e: React.FormEvent<HTMLFormElement>
-  ) {
-    e.preventDefault();
+  const handleLogin = async (
+    event: React.FormEvent<HTMLFormElement>
+  ) => {
+    event.preventDefault();
 
-    setError("");
-    setLoading(true);
+    setErrorMessage("");
 
     try {
-      // FastAPI OAuth2 expects form data
+      setIsLoading(true);
+
       const formData = new URLSearchParams();
 
       formData.append("username", email);
@@ -33,8 +32,7 @@ export default function LoginForm() {
         {
           method: "POST",
           headers: {
-            "Content-Type":
-              "application/x-www-form-urlencoded",
+            "Content-Type": "application/x-www-form-urlencoded",
           },
           body: formData.toString(),
         }
@@ -42,224 +40,178 @@ export default function LoginForm() {
 
       const data = await response.json();
 
-      // Wrong credentials
       if (!response.ok) {
-        setError(
-          data.detail ||
-            "Invalid Email ID or Password"
+        setErrorMessage(
+          typeof data.detail === "string"
+            ? data.detail
+            : "Invalid credentials."
         );
         return;
       }
 
-      // Save JWT token
-      if (data.access_token) {
-        localStorage.setItem(
-          "access_token",
-          data.access_token
-        );
-      }
+      localStorage.setItem(
+        "access_token",
+        data.access_token
+      );
 
-      // Successful login
+      localStorage.setItem(
+        "user",
+        JSON.stringify(data.user)
+      );
+
       router.push("/dashboard");
     } catch (error) {
       console.error("Login error:", error);
 
-      setError(
-        "Unable to connect to the backend. Please make sure the backend is running."
+      setErrorMessage(
+        "Unable to connect to the backend. Make sure FastAPI is running."
       );
     } finally {
-      setLoading(false);
+      setIsLoading(false);
     }
-  }
+  };
 
   return (
-    <div
+    <main
       style={{
-        width: "420px",
-        background: "white",
-        padding: "40px",
-        borderRadius: "15px",
-        boxShadow:
-          "0 5px 15px rgba(0,0,0,0.15)",
-        boxSizing: "border-box",
+        minHeight: "100vh",
+        display: "flex",
+        justifyContent: "center",
+        alignItems: "center",
+        background: "#f5f7fb",
       }}
     >
-      {/* Logo */}
-      <Logo />
-
-      <p
+      <div
         style={{
-          textAlign: "center",
-          color: "#666",
-          marginBottom: "30px",
+          width: "420px",
+          background: "white",
+          padding: "40px",
+          borderRadius: "15px",
+          boxShadow: "0 5px 15px rgba(0,0,0,0.15)",
+          boxSizing: "border-box",
         }}
       >
-        Enterprise Analytics Platform
-      </p>
-
-      <form onSubmit={handleLogin}>
-        {/* Email ID */}
-        <label
+        <h1
           style={{
-            display: "block",
-            fontWeight: "600",
+            textAlign: "center",
+            color: "#2563eb",
             marginBottom: "8px",
           }}
         >
-          Email ID
-        </label>
+          Sign In
+        </h1>
 
-        <input
-          type="email"
-          placeholder="Enter your Email ID"
-          value={email}
-          onChange={(e) =>
-            setEmail(e.target.value)
-          }
-          required
+        <p
           style={{
-            width: "100%",
-            padding: "12px",
-            marginBottom: "20px",
-            border: "1px solid #ccc",
-            borderRadius: "7px",
-            boxSizing: "border-box",
-            fontSize: "15px",
-          }}
-        />
-
-        {/* Password */}
-        <label
-          style={{
-            display: "block",
-            fontWeight: "600",
-            marginBottom: "8px",
+            textAlign: "center",
+            color: "#666",
+            marginBottom: "25px",
           }}
         >
-          Password
-        </label>
+          Sign in to your MetricMind account
+        </p>
 
-        <input
-          type="password"
-          placeholder="Enter your Password"
-          value={password}
-          onChange={(e) =>
-            setPassword(e.target.value)
-          }
-          required
-          style={{
-            width: "100%",
-            padding: "12px",
-            marginBottom: "10px",
-            border: "1px solid #ccc",
-            borderRadius: "7px",
-            boxSizing: "border-box",
-            fontSize: "15px",
-          }}
-        />
+        <form onSubmit={handleLogin}>
+          <label>Email ID</label>
 
-        {/* Forgot Password */}
-        <div
+          <input
+            type="email"
+            placeholder="Enter your Email ID"
+            value={email}
+            onChange={(event) =>
+              setEmail(event.target.value)
+            }
+            required
+            style={{
+              width: "100%",
+              padding: "12px",
+              marginTop: "8px",
+              marginBottom: "18px",
+              boxSizing: "border-box",
+            }}
+          />
+
+          <label>Password</label>
+
+          <input
+            type="password"
+            placeholder="Enter your Password"
+            value={password}
+            onChange={(event) =>
+              setPassword(event.target.value)
+            }
+            required
+            style={{
+              width: "100%",
+              padding: "12px",
+              marginTop: "8px",
+              marginBottom: "15px",
+              boxSizing: "border-box",
+            }}
+          />
+
+          {errorMessage && (
+            <p
+              style={{
+                color: "#dc2626",
+                background: "#fee2e2",
+                padding: "10px",
+                borderRadius: "6px",
+                marginBottom: "15px",
+              }}
+            >
+              {errorMessage}
+            </p>
+          )}
+
+          <button
+            type="submit"
+            disabled={isLoading}
+            style={{
+              width: "100%",
+              background: isLoading
+                ? "#93c5fd"
+                : "#2563eb",
+              color: "white",
+              border: "none",
+              padding: "14px",
+              borderRadius: "8px",
+              cursor: isLoading
+                ? "not-allowed"
+                : "pointer",
+              fontSize: "16px",
+              fontWeight: "600",
+            }}
+          >
+            {isLoading
+              ? "Signing In..."
+              : "Sign In"}
+          </button>
+        </form>
+
+        <p
           style={{
-            textAlign: "right",
-            marginBottom: "20px",
+            textAlign: "center",
+            marginTop: "20px",
+            color: "#666",
           }}
         >
+          Don't have an account?{" "}
           <button
             type="button"
-            onClick={() =>
-              router.push("/forgot-password")
-            }
+            onClick={() => router.push("/register")}
             style={{
               background: "none",
               border: "none",
               color: "#2563eb",
               cursor: "pointer",
-              padding: 0,
-              fontSize: "14px",
+              fontWeight: "600",
             }}
           >
-            Forgot Password?
+            Create Account
           </button>
-        </div>
-
-        {/* Error Message */}
-        {error && (
-          <div
-            style={{
-              background: "#fee2e2",
-              color: "#dc2626",
-              padding: "10px",
-              borderRadius: "6px",
-              marginBottom: "15px",
-              fontSize: "14px",
-            }}
-          >
-            {error}
-          </div>
-        )}
-
-        {/* Sign In */}
-        <button
-          type="submit"
-          disabled={loading}
-          style={{
-            width: "100%",
-            background: loading
-              ? "#9ca3af"
-              : "#2563eb",
-            color: "white",
-            border: "none",
-            padding: "14px",
-            borderRadius: "8px",
-            cursor: loading
-              ? "not-allowed"
-              : "pointer",
-            fontSize: "16px",
-            fontWeight: "600",
-          }}
-        >
-          {loading
-            ? "Signing In..."
-            : "Sign In"}
-        </button>
-      </form>
-
-      {/* New User */}
-      <div
-        style={{
-          textAlign: "center",
-          marginTop: "25px",
-          paddingTop: "20px",
-          borderTop: "1px solid #eee",
-        }}
-      >
-        <span
-          style={{
-            color: "#666",
-            fontSize: "14px",
-          }}
-        >
-          New User?{" "}
-        </span>
-
-        <button
-          type="button"
-          onClick={() =>
-            router.push("/register")
-          }
-          style={{
-            background: "none",
-            border: "none",
-            color: "#2563eb",
-            cursor: "pointer",
-            fontWeight: "600",
-            fontSize: "14px",
-          }}
-        >
-          Create Account
-        </button>
+        </p>
       </div>
-    </div>
+    </main>
   );
 }

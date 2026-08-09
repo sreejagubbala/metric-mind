@@ -1,94 +1,79 @@
 "use client";
 
-import { useState } from "react";
+type Message = {
+  sender: "AI" | "You";
+  text: string;
+};
 
-export default function ChatBox() {
-  const [question, setQuestion] = useState("");
+type ChatBoxProps = {
+  messages: Message[];
+};
 
-  const [messages, setMessages] = useState([
-    {
-      sender: "AI",
-      text: "Hello! Ask me any business question.",
-    },
-  ]);
-
-  function sendMessage() {
-    if (question.trim() === "") return;
-
-    setMessages([
-      ...messages,
-      {
-        sender: "You",
-        text: question,
-      },
-      {
-        sender: "AI",
-        text: "Backend connection will be added later.",
-      },
-    ]);
-
-    setQuestion("");
-  }
-
+export default function ChatBox({
+  messages,
+}: ChatBoxProps) {
   return (
-    <div>
+    <div
+      style={{
+        width: "100%",
+        maxWidth: "1000px",
+        margin: "0 auto",
+        background: "#ffffff",
+        border: "1px solid #ddd",
+        borderRadius: "10px",
+        padding: "20px",
+        minHeight: "400px",
+      }}
+    >
+      {messages.map((message, index) => {
+        const isUser = message.sender === "You";
 
-      <div
-        style={{
-          border: "1px solid #ddd",
-          height: "400px",
-          overflowY: "scroll",
-          padding: "20px",
-          borderRadius: "8px",
-          background: "#ffffff",
-        }}
-      >
-        {messages.map((msg, index) => (
+        return (
           <div
             key={index}
             style={{
-              marginBottom: "20px",
+              display: "flex",
+              justifyContent: isUser
+                ? "flex-end"
+                : "flex-start",
+              marginBottom: "18px",
             }}
           >
-            <strong>{msg.sender}:</strong>
+            <div
+              style={{
+                maxWidth: "70%",
+                padding: "12px 16px",
+                borderRadius: "12px",
+                background: isUser
+                  ? "#2563eb"
+                  : "#f1f5f9",
+                color: isUser
+                  ? "#ffffff"
+                  : "#111827",
+              }}
+            >
+              <strong
+                style={{
+                  display: "block",
+                  marginBottom: "5px",
+                }}
+              >
+                {message.sender}
+              </strong>
 
-            <p>{msg.text}</p>
+              <p
+                style={{
+                  margin: 0,
+                  whiteSpace: "pre-wrap",
+                  lineHeight: "1.5",
+                }}
+              >
+                {message.text}
+              </p>
+            </div>
           </div>
-        ))}
-      </div>
-
-      <div
-        style={{
-          display: "flex",
-          marginTop: "20px",
-        }}
-      >
-        <input
-          type="text"
-          value={question}
-          onChange={(e) => setQuestion(e.target.value)}
-          placeholder="Ask your question..."
-          style={{
-            flex: 1,
-            padding: "12px",
-          }}
-        />
-
-        <button
-          onClick={sendMessage}
-          style={{
-            marginLeft: "10px",
-            padding: "12px 25px",
-            background: "#2563eb",
-            color: "white",
-            border: "none",
-            borderRadius: "6px",
-          }}
-        >
-          Send
-        </button>
-      </div>
-
+        );
+      })}
     </div>
   );
 }

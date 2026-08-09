@@ -2,15 +2,34 @@
 
 import { useState } from "react";
 
-export default function ChatInput() {
+type ChatInputProps = {
+  onSend: (message: string) => void;
+  loading: boolean;
+};
+
+export default function ChatInput({
+  onSend,
+  loading,
+}: ChatInputProps) {
   const [message, setMessage] = useState("");
 
   function handleSend() {
-    if (message.trim() === "") return;
+    const trimmedMessage = message.trim();
 
-    alert("Message Sent: " + message);
+    if (trimmedMessage === "" || loading) {
+      return;
+    }
 
+    onSend(trimmedMessage);
     setMessage("");
+  }
+
+  function handleKeyDown(
+    event: React.KeyboardEvent<HTMLInputElement>
+  ) {
+    if (event.key === "Enter") {
+      handleSend();
+    }
   }
 
   return (
@@ -24,26 +43,28 @@ export default function ChatInput() {
         borderTop: "1px solid #ddd",
       }}
     >
-      {/* File Upload Button */}
-
+      {/* File Upload */}
       <button
+        type="button"
         style={{
           padding: "10px 14px",
           borderRadius: "8px",
           border: "1px solid #ccc",
+          background: "#ffffff",
           cursor: "pointer",
         }}
       >
         📎
       </button>
 
-      {/* Voice Button */}
-
+      {/* Voice */}
       <button
+        type="button"
         style={{
           padding: "10px 14px",
           borderRadius: "8px",
           border: "1px solid #ccc",
+          background: "#ffffff",
           cursor: "pointer",
         }}
       >
@@ -51,35 +72,44 @@ export default function ChatInput() {
       </button>
 
       {/* Input */}
-
       <input
         type="text"
-        placeholder="Ask a business question..."
         value={message}
-        onChange={(e) => setMessage(e.target.value)}
+        onChange={(event) =>
+          setMessage(event.target.value)
+        }
+        onKeyDown={handleKeyDown}
+        placeholder="Ask a business question..."
+        disabled={loading}
         style={{
           flex: 1,
           padding: "14px",
           borderRadius: "10px",
           border: "1px solid #ccc",
           fontSize: "16px",
+          outline: "none",
         }}
       />
 
       {/* Send */}
-
       <button
+        type="button"
         onClick={handleSend}
+        disabled={loading}
         style={{
-          background: "#2563eb",
-          color: "white",
+          background: loading
+            ? "#9ca3af"
+            : "#2563eb",
+          color: "#ffffff",
           border: "none",
           padding: "14px 25px",
           borderRadius: "10px",
-          cursor: "pointer",
+          cursor: loading
+            ? "not-allowed"
+            : "pointer",
         }}
       >
-        Send
+        {loading ? "Sending..." : "Send"}
       </button>
     </div>
   );
