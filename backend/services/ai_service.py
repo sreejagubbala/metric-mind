@@ -12,7 +12,7 @@ def process_question(question: str):
 
     try:
         response = requests.post(
-            f"{AI_AGENT_URL}/query",
+            f"{AI_AGENT_URL}/ask",
             json={
                 "question": question
             },
@@ -32,10 +32,11 @@ def process_question(question: str):
             "data": data
         }
 
-    except requests.exceptions.RequestException:
+    except requests.exceptions.RequestException as exc:
+        print(f"AI Agent connection error: {exc}")
+
         return {
             "success": False,
-            "answer": (
-                "AI Agent is currently unavailable."
-            )
+            "answer": "AI Agent is currently unavailable."
         }
+
