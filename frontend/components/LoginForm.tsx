@@ -1,217 +1,362 @@
 "use client";
 
-import React, { useState } from "react";
+import { FormEvent, useState } from "react";
 import { useRouter } from "next/navigation";
 
 export default function LoginForm() {
   const router = useRouter();
 
-  const [email, setEmail] = useState("");
+  const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
 
-  const [errorMessage, setErrorMessage] = useState("");
-  const [isLoading, setIsLoading] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
 
-  const handleLogin = async (
-    event: React.FormEvent<HTMLFormElement>
-  ) => {
+  async function handleLogin(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
-    setErrorMessage("");
+    setError("");
+
+    if (!username.trim() || !password.trim()) {
+      setError("Please enter username and password.");
+      return;
+    }
+
+    setLoading(true);
 
     try {
-      setIsLoading(true);
-
       const formData = new URLSearchParams();
 
-      formData.append("username", email);
+      formData.append("username", username);
       formData.append("password", password);
 
-      const response = await fetch(
-        "http://127.0.0.1:8000/auth/login",
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/x-www-form-urlencoded",
-          },
-          body: formData.toString(),
-        }
-      );
+      const response = await fetch("http://localhost:8000/auth/login", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/x-www-form-urlencoded",
+        },
+        body: formData.toString(),
+      });
 
       const data = await response.json();
 
       if (!response.ok) {
-        setErrorMessage(
-          typeof data.detail === "string"
-            ? data.detail
-            : "Invalid credentials."
-        );
-        return;
+        throw new Error(data.detail || "Invalid username or password.");
       }
 
-      localStorage.setItem(
-        "access_token",
-        data.access_token
-      );
+      // Store JWT token
+      localStorage.setItem("access_token", data.access_token);
 
-      localStorage.setItem(
-        "user",
-        JSON.stringify(data.user)
-      );
-
+      // Go to dashboard
       router.push("/dashboard");
-    } catch (error) {
-      console.error("Login error:", error);
-
-      setErrorMessage(
-        "Unable to connect to the backend. Make sure FastAPI is running."
-      );
+    } catch (err) {
+      if (err instanceof Error) {
+        setError(err.message);
+      } else {
+        setError("Something went wrong. Please try again.");
+      }
     } finally {
-      setIsLoading(false);
+      setLoading(false);
     }
-  };
+  }
+
+  function handleCreateAccount() {
+    router.push("/register");
+  }
 
   return (
-    <main
-      style={{
-        minHeight: "100vh",
-        display: "flex",
-        justifyContent: "center",
-        alignItems: "center",
-        background: "#f5f7fb",
-      }}
-    >
-      <div
-        style={{
-          width: "420px",
-          background: "white",
-          padding: "40px",
-          borderRadius: "15px",
-          boxShadow: "0 5px 15px rgba(0,0,0,0.15)",
-          boxSizing: "border-box",
-        }}
-      >
-        <h1
-          style={{
-            textAlign: "center",
-            color: "#2563eb",
-            marginBottom: "8px",
-          }}
-        >
-          Sign In
-        </h1>
+    <div style={styles.page}>
+      <div style={styles.card}>
 
-        <p
-          style={{
-            textAlign: "center",
-            color: "#666",
-            marginBottom: "25px",
-          }}
-        >
-          Sign in to your MetricMind account
-        </p>
+        {/* Logo */}
+        <div style={styles.logoContainer}>
+          <div style={styles.logo}>M</div>
 
-        <form onSubmit={handleLogin}>
-          <label>Email ID</label>
+          <h1 style={styles.title}>MetricMind</h1>
 
-          <input
-            type="email"
-            placeholder="Enter your Email ID"
-            value={email}
-            onChange={(event) =>
-              setEmail(event.target.value)
-            }
-            required
-            style={{
-              width: "100%",
-              padding: "12px",
-              marginTop: "8px",
-              marginBottom: "18px",
-              boxSizing: "border-box",
-            }}
-          />
+          <p style={styles.subtitle}>
+            Agentic Semantic BI Engine
+          </p>
+        </div>
 
-          <label>Password</label>
+        {/* Heading */}
+        <div style={styles.headingContainer}>
+          <h2 style={styles.heading}>Welcome Back</h2>
 
-          <input
-            type="password"
-            placeholder="Enter your Password"
-            value={password}
-            onChange={(event) =>
-              setPassword(event.target.value)
-            }
-            required
-            style={{
-              width: "100%",
-              padding: "12px",
-              marginTop: "8px",
-              marginBottom: "15px",
-              boxSizing: "border-box",
-            }}
-          />
+          <p style={styles.description}>
+            Sign in to access your analytics dashboard.
+          </p>
+        </div>
 
-          {errorMessage && (
-            <p
-              style={{
-                color: "#dc2626",
-                background: "#fee2e2",
-                padding: "10px",
-                borderRadius: "6px",
-                marginBottom: "15px",
-              }}
+        {/* Error */}
+        {error && (
+          <div style={styles.errorBox}>
+            {error}
+          </div>
+        )}
+
+        {/* Login Form */}
+        <form onSubmit={handleLogin} style={styles.form}>
+
+          {/* Username */}
+          <div style={styles.inputGroup}>
+            <label htmlFor="username" style={styles.label}>
+              Username
+            </label>
+
+            <input
+              id="username"
+              type="text"
+              placeholder="Enter your username"
+              value={username}
+              onChange={(e) => setUsername(e.target.value)}
+              style={styles.input}
+              disabled={loading}
+              autoComplete="username"
+            />
+          </div>
+
+          {/* Password */}
+          <div style={styles.inputGroup}>
+            <label htmlFor="password" style={styles.label}>
+              Password
+            </label>
+
+            <input
+              id="password"
+              type="password"
+              placeholder="Enter your password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              style={styles.input}
+              disabled={loading}
+              autoComplete="current-password"
+            />
+          </div>
+
+          {/* Forgot Password */}
+          <div style={styles.forgotContainer}>
+            <button
+              type="button"
+              style={styles.forgotButton}
+              onClick={() =>
+                alert("Password reset is not available yet.")
+              }
             >
-              {errorMessage}
-            </p>
-          )}
+              Forgot password?
+            </button>
+          </div>
 
+          {/* Login Button */}
           <button
             type="submit"
-            disabled={isLoading}
             style={{
-              width: "100%",
-              background: isLoading
-                ? "#93c5fd"
-                : "#2563eb",
-              color: "white",
-              border: "none",
-              padding: "14px",
-              borderRadius: "8px",
-              cursor: isLoading
-                ? "not-allowed"
-                : "pointer",
-              fontSize: "16px",
-              fontWeight: "600",
+              ...styles.loginButton,
+              ...(loading ? styles.loginButtonDisabled : {}),
             }}
+            disabled={loading}
           >
-            {isLoading
-              ? "Signing In..."
-              : "Sign In"}
+            {loading ? "Signing in..." : "Sign In"}
           </button>
         </form>
 
-        <p
-          style={{
-            textAlign: "center",
-            marginTop: "20px",
-            color: "#666",
-          }}
-        >
-          Don't have an account?{" "}
+        {/* Create Account */}
+        <div style={styles.registerContainer}>
+          <span style={styles.registerText}>
+            Don't have an account?
+          </span>
+
           <button
             type="button"
-            onClick={() => router.push("/register")}
-            style={{
-              background: "none",
-              border: "none",
-              color: "#2563eb",
-              cursor: "pointer",
-              fontWeight: "600",
-            }}
+            onClick={handleCreateAccount}
+            style={styles.registerButton}
           >
-            Create Account
+            Create an account
           </button>
+        </div>
+
+        {/* Footer */}
+        <p style={styles.footer}>
+          Secure analytics powered by MetricMind
         </p>
       </div>
-    </main>
+    </div>
   );
 }
+
+const styles: {
+  [key: string]: React.CSSProperties;
+} = {
+  page: {
+    minHeight: "100vh",
+    display: "flex",
+    justifyContent: "center",
+    alignItems: "center",
+    background: "#f4f7fb",
+    padding: "20px",
+    fontFamily: "Arial, Helvetica, sans-serif",
+  },
+
+  card: {
+    width: "100%",
+    maxWidth: "430px",
+    background: "#ffffff",
+    borderRadius: "16px",
+    padding: "40px",
+    boxShadow: "0 10px 35px rgba(0, 0, 0, 0.08)",
+    border: "1px solid #e8edf3",
+  },
+
+  logoContainer: {
+    textAlign: "center",
+    marginBottom: "30px",
+  },
+
+  logo: {
+    width: "58px",
+    height: "58px",
+    margin: "0 auto 12px",
+    borderRadius: "14px",
+    background: "#2563eb",
+    color: "#ffffff",
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "center",
+    fontSize: "28px",
+    fontWeight: "bold",
+  },
+
+  title: {
+    margin: "0",
+    fontSize: "28px",
+    fontWeight: "700",
+    color: "#172033",
+  },
+
+  subtitle: {
+    margin: "7px 0 0",
+    fontSize: "13px",
+    color: "#718096",
+  },
+
+  headingContainer: {
+    marginBottom: "24px",
+  },
+
+  heading: {
+    margin: "0 0 8px",
+    fontSize: "22px",
+    fontWeight: "600",
+    color: "#172033",
+  },
+
+  description: {
+    margin: "0",
+    fontSize: "14px",
+    color: "#718096",
+    lineHeight: "1.5",
+  },
+
+  errorBox: {
+    background: "#fff1f2",
+    border: "1px solid #fecdd3",
+    color: "#be123c",
+    padding: "12px 14px",
+    borderRadius: "8px",
+    fontSize: "14px",
+    marginBottom: "20px",
+  },
+
+  form: {
+    display: "flex",
+    flexDirection: "column",
+    gap: "18px",
+  },
+
+  inputGroup: {
+    display: "flex",
+    flexDirection: "column",
+    gap: "8px",
+  },
+
+  label: {
+    fontSize: "14px",
+    fontWeight: "600",
+    color: "#374151",
+  },
+
+  input: {
+    width: "100%",
+    boxSizing: "border-box",
+    padding: "13px 14px",
+    border: "1px solid #d6dde8",
+    borderRadius: "8px",
+    outline: "none",
+    fontSize: "14px",
+    color: "#172033",
+    background: "#ffffff",
+  },
+
+  forgotContainer: {
+    display: "flex",
+    justifyContent: "flex-end",
+    marginTop: "-5px",
+  },
+
+  forgotButton: {
+    border: "none",
+    background: "transparent",
+    color: "#2563eb",
+    cursor: "pointer",
+    fontSize: "13px",
+    padding: "0",
+  },
+
+  loginButton: {
+    width: "100%",
+    padding: "14px",
+    border: "none",
+    borderRadius: "8px",
+    background: "#2563eb",
+    color: "#ffffff",
+    fontSize: "15px",
+    fontWeight: "600",
+    cursor: "pointer",
+    transition: "0.2s",
+  },
+
+  loginButtonDisabled: {
+    background: "#93c5fd",
+    cursor: "not-allowed",
+  },
+
+  registerContainer: {
+    display: "flex",
+    justifyContent: "center",
+    alignItems: "center",
+    gap: "5px",
+    marginTop: "24px",
+    fontSize: "14px",
+  },
+
+  registerText: {
+    color: "#718096",
+  },
+
+  registerButton: {
+    border: "none",
+    background: "transparent",
+    color: "#2563eb",
+    cursor: "pointer",
+    fontSize: "14px",
+    fontWeight: "600",
+    padding: "0",
+  },
+
+  footer: {
+    textAlign: "center",
+    margin: "25px 0 0",
+    fontSize: "12px",
+    color: "#9ca3af",
+  },
+};

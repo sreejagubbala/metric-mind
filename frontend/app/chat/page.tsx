@@ -1,139 +1,186 @@
 "use client";
 
 import { useState } from "react";
-
-import ChatHeader from "../../components/ChatHeader";
-import ChatBox from "../../components/ChatBox";
-import ChatInput from "../../components/ChatInput";
 import ChatHistory from "../../components/ChatHistory";
+import ChatInput from "../../components/ChatInput";
 
-type Message = {
-  sender: "AI" | "You";
-  text: string;
-};
-
-type AIResponse = {
-  question?: string;
-  answer?: string;
-  tool_used?: string;
-  visualization?: string;
-  data?: unknown;
-};
+export interface Message {
+  id: number;
+  role: "user" | "assistant";
+  content: string;
+}
 
 export default function ChatPage() {
   const [messages, setMessages] = useState<Message[]>([
     {
-      sender: "AI",
-      text: "Hello! Ask me any business question.",
+      id: 1,
+      role: "assistant",
+      content:
+        "Hello! I'm MetricMind AI. Ask me anything about your sales, profit, orders, regions, or categories.",
     },
   ]);
 
   const [loading, setLoading] = useState(false);
 
-  async function sendQuestion(question: string) {
-    setMessages((previousMessages) => [
-      ...previousMessages,
-      {
-        sender: "You",
-        text: question,
-      },
-    ]);
+  async function handleSend(message: string) {
+    if (!message.trim() || loading) return;
 
+    const userMessage: Message = {
+      id: Date.now(),
+      role: "user",
+      content: message,
+    };
+
+    setMessages((previous) => [...previous, userMessage]);
     setLoading(true);
 
     try {
-      const response = await fetch(
-        "http://127.0.0.1:8001/ask",
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({
-            question: question,
-          }),
-        }
-      );
+      const token = localStorage.getItem("access_token");
+
+      const response = await fetch("http://localhost:8000/ai/ask", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          ...(token
+            ? {
+                Authorization: `Bearer ${token}`,
+              }
+            : {}),
+        },
+        body: JSON.stringify({
+          question: message,
+        }),
+      });
+
+      const data = await response.json();
 
       if (!response.ok) {
-        throw new Error(
-          `AI Agent returned status ${response.status}`
-        );
+        throw new Error(data.detail || "Failed to get AI response.");
       }
 
-      const data: AIResponse =
-        await response.json();
+      const assistantMessage: Message = {
+        id: Date.now() + 1,
+        role: "assistant",
+        content:
+          data.answer ||
+          data.response ||
+          data.message ||
+          "I received your question, but no answer was returned.",
+      };
 
-      const answer =
-        data.answer ||
-        "The AI Agent returned no answer.";
-
-      setMessages((previousMessages) => [
-        ...previousMessages,
-        {
-          sender: "AI",
-          text: answer,
-        },
-      ]);
+      setMessages((previous) => [...previous, assistantMessage]);
     } catch (error) {
-      console.error(
-        "AI Agent connection error:",
-        error
-      );
+      const errorMessage: Message = {
+        id: Date.now() + 1,
+        role: "assistant",
+        content:
+          error instanceof Error
+            ? `Error: ${error.message}`
+            : "Sorry, something went wrong.",
+      };
 
-      setMessages((previousMessages) => [
-        ...previousMessages,
-        {
-          sender: "AI",
-          text:
-            "Unable to connect to the AI Agent. " +
-            "Please make sure it is running on port 8001.",
-        },
-      ]);
+      setMessages((previous) => [...previous, errorMessage]);
     } finally {
       setLoading(false);
     }
   }
 
   return (
-    <div
-      style={{
-        display: "flex",
-        height: "100vh",
-        background: "#f8fafc",
-      }}
-    >
-      {/* Chat History */}
-      <ChatHistory />
+    <main style={styles.page}>
+      <div style={styles.container}>
 
-      {/* Main Chat Area */}
-      <div
-        style={{
-          flex: 1,
-          display: "flex",
-          flexDirection: "column",
-        }}
-      >
         {/* Header */}
-        <ChatHeader />
+        <header style={styles.header}>
+          <div>
+            <h1 style={styles.title}>MetricMind AI</h1>
 
-        {/* Messages */}
-        <div
-          style={{
-            flex: 1,
-            overflowY: "auto",
-            padding: "20px",
-          }}
-        >
-          <ChatBox messages={messages} />
-        </div>
+            <p style={styles.subtitle}>
+              Ask questions about your business data
+            </p>
+          </div>
 
-        {/* Input */}
-        <ChatInput
-          onSend={sendQuestion}
-          loading={loading}
-        />
+          <button
+            style={styles.dashboardButton}
+            onClick={() => {
+              window.location.href = "/dashboard";
+            }}
+          >
+            Dashboard
+          </button>
+        </header>
+
+        {/* Chat area */}
+        <section style={styles.chatCard}>
+          <ChatHistory
+            messages={messages}
+            loading={loading}
+          />
+
+          <ChatInput
+            onSend={handleSend}
+            disabled={loading}
+          />
+        </section>
+
       </div>
-    </div>
+    </main>
   );
 }
+
+const styles: {
+  [key: string]: React.CSSProperties;
+} = {
+  page: {
+    minHeight: "100vh",
+    background: "#f4f7fb",
+    padding: "30px 20px",
+    fontFamily: "Arial, Helvetica, sans-serif",
+  },
+
+  container: {
+    maxWidth: "1000px",
+    margin: "0 auto",
+  },
+
+  header: {
+    display: "flex",
+    justifyContent: "space-between",
+    alignItems: "center",
+    marginBottom: "20px",
+  },
+
+  title: {
+    margin: "0",
+    fontSize: "28px",
+    fontWeight: "700",
+    color: "#172033",
+  },
+
+  subtitle: {
+    margin: "6px 0 0",
+    color: "#718096",
+    fontSize: "14px",
+  },
+
+  dashboardButton: {
+    border: "none",
+    background: "#2563eb",
+    color: "#ffffff",
+    padding: "11px 18px",
+    borderRadius: "8px",
+    fontSize: "14px",
+    fontWeight: "600",
+    cursor: "pointer",
+  },
+
+  chatCard: {
+    background: "#ffffff",
+    border: "1px solid #e5eaf0",
+    borderRadius: "14px",
+    minHeight: "650px",
+    display: "flex",
+    flexDirection: "column",
+    overflow: "hidden",
+    boxShadow: "0 8px 25px rgba(0, 0, 0, 0.06)",
+  },
+};

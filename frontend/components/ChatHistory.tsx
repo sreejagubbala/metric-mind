@@ -1,82 +1,157 @@
 "use client";
 
-export default function ChatHistory() {
+import { Message } from "../app/chat/page";
+
+interface ChatHistoryProps {
+  messages: Message[];
+  loading: boolean;
+}
+
+export default function ChatHistory({
+  messages,
+  loading,
+}: ChatHistoryProps) {
   return (
-    <div
-      style={{
-        width: "240px",
-        minWidth: "240px",
-        height: "100vh",
-        background: "#f5f5f5",
-        padding: "20px",
-        borderRight: "1px solid #ddd",
-        boxSizing: "border-box",
-      }}
-    >
-      <h3
-        style={{
-          marginTop: 0,
-          marginBottom: "20px",
-        }}
-      >
-        Recent Chats
-      </h3>
-
-      <ul
-        style={{
-          listStyle: "none",
-          padding: 0,
-          margin: 0,
-        }}
-      >
-        <li
+    <div style={styles.container}>
+      {messages.map((message) => (
+        <div
+          key={message.id}
           style={{
-            padding: "12px",
-            marginBottom: "8px",
-            background: "#ffffff",
-            borderRadius: "8px",
-            cursor: "pointer",
+            ...styles.messageRow,
+            ...(message.role === "user"
+              ? styles.userRow
+              : styles.assistantRow),
           }}
         >
-          Revenue Analysis
-        </li>
+          <div
+            style={{
+              ...styles.avatar,
+              ...(message.role === "user"
+                ? styles.userAvatar
+                : styles.assistantAvatar),
+            }}
+          >
+            {message.role === "user" ? "U" : "M"}
+          </div>
 
-        <li
-          style={{
-            padding: "12px",
-            marginBottom: "8px",
-            background: "#ffffff",
-            borderRadius: "8px",
-            cursor: "pointer",
-          }}
-        >
-          Sales Dashboard
-        </li>
+          <div
+            style={{
+              ...styles.message,
+              ...(message.role === "user"
+                ? styles.userMessage
+                : styles.assistantMessage),
+            }}
+          >
+            <div style={styles.role}>
+              {message.role === "user" ? "You" : "MetricMind AI"}
+            </div>
 
-        <li
-          style={{
-            padding: "12px",
-            marginBottom: "8px",
-            background: "#ffffff",
-            borderRadius: "8px",
-            cursor: "pointer",
-          }}
-        >
-          Europe Report
-        </li>
+            <div style={styles.content}>
+              {message.content}
+            </div>
+          </div>
+        </div>
+      ))}
 
-        <li
-          style={{
-            padding: "12px",
-            marginBottom: "8px",
-            background: "#ffffff",
-            borderRadius: "8px",
-            cursor: "pointer",
-          }}
-        >
-          Profit Summary
-        </li>
-      </ul>
+      {loading && (
+        <div style={styles.messageRow}>
+          <div style={styles.avatar}>M</div>
+
+          <div style={styles.assistantMessage}>
+            <div style={styles.role}>MetricMind AI</div>
+
+            <div style={styles.loading}>
+              Thinking...
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
+
+const styles: {
+  [key: string]: React.CSSProperties;
+} = {
+  container: {
+    flex: 1,
+    padding: "25px",
+    overflowY: "auto",
+    minHeight: "520px",
+    maxHeight: "580px",
+  },
+
+  messageRow: {
+    display: "flex",
+    alignItems: "flex-start",
+    gap: "12px",
+    marginBottom: "20px",
+  },
+
+  userRow: {
+    flexDirection: "row-reverse",
+  },
+
+  assistantRow: {
+    flexDirection: "row",
+  },
+
+  avatar: {
+    width: "36px",
+    height: "36px",
+    minWidth: "36px",
+    borderRadius: "50%",
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "center",
+    background: "#2563eb",
+    color: "#ffffff",
+    fontSize: "14px",
+    fontWeight: "700",
+  },
+
+  userAvatar: {
+    background: "#172033",
+  },
+
+  assistantAvatar: {
+    background: "#2563eb",
+  },
+
+  message: {
+    maxWidth: "75%",
+    padding: "13px 16px",
+    borderRadius: "12px",
+    lineHeight: "1.5",
+  },
+
+  userMessage: {
+    background: "#2563eb",
+    color: "#ffffff",
+    borderTopRightRadius: "4px",
+  },
+
+  assistantMessage: {
+    background: "#f1f5f9",
+    color: "#172033",
+    borderTopLeftRadius: "4px",
+  },
+
+  role: {
+    fontSize: "12px",
+    fontWeight: "700",
+    marginBottom: "5px",
+    opacity: 0.75,
+  },
+
+  content: {
+    fontSize: "14px",
+    whiteSpace: "pre-wrap",
+  },
+
+  loading: {
+    fontSize: "14px",
+    color: "#64748b",
+    fontStyle: "italic",
+  },
+};

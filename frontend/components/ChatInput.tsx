@@ -1,22 +1,24 @@
 "use client";
 
-import { useState } from "react";
+import { FormEvent, useState } from "react";
 
-type ChatInputProps = {
+interface ChatInputProps {
   onSend: (message: string) => void;
-  loading: boolean;
-};
+  disabled?: boolean;
+}
 
 export default function ChatInput({
   onSend,
-  loading,
+  disabled = false,
 }: ChatInputProps) {
   const [message, setMessage] = useState("");
 
-  function handleSend() {
+  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+
     const trimmedMessage = message.trim();
 
-    if (trimmedMessage === "" || loading) {
+    if (!trimmedMessage || disabled) {
       return;
     }
 
@@ -24,93 +26,69 @@ export default function ChatInput({
     setMessage("");
   }
 
-  function handleKeyDown(
-    event: React.KeyboardEvent<HTMLInputElement>
-  ) {
-    if (event.key === "Enter") {
-      handleSend();
-    }
-  }
-
   return (
-    <div
-      style={{
-        display: "flex",
-        alignItems: "center",
-        gap: "10px",
-        padding: "20px",
-        background: "#ffffff",
-        borderTop: "1px solid #ddd",
-      }}
-    >
-      {/* File Upload */}
-      <button
-        type="button"
-        style={{
-          padding: "10px 14px",
-          borderRadius: "8px",
-          border: "1px solid #ccc",
-          background: "#ffffff",
-          cursor: "pointer",
-        }}
-      >
-        📎
-      </button>
-
-      {/* Voice */}
-      <button
-        type="button"
-        style={{
-          padding: "10px 14px",
-          borderRadius: "8px",
-          border: "1px solid #ccc",
-          background: "#ffffff",
-          cursor: "pointer",
-        }}
-      >
-        🎤
-      </button>
-
-      {/* Input */}
+    <form onSubmit={handleSubmit} style={styles.form}>
       <input
         type="text"
         value={message}
-        onChange={(event) =>
-          setMessage(event.target.value)
-        }
-        onKeyDown={handleKeyDown}
-        placeholder="Ask a business question..."
-        disabled={loading}
-        style={{
-          flex: 1,
-          padding: "14px",
-          borderRadius: "10px",
-          border: "1px solid #ccc",
-          fontSize: "16px",
-          outline: "none",
-        }}
+        onChange={(event) => setMessage(event.target.value)}
+        placeholder="Ask MetricMind about your data..."
+        disabled={disabled}
+        style={styles.input}
       />
 
-      {/* Send */}
       <button
-        type="button"
-        onClick={handleSend}
-        disabled={loading}
+        type="submit"
+        disabled={disabled || !message.trim()}
         style={{
-          background: loading
-            ? "#9ca3af"
-            : "#2563eb",
-          color: "#ffffff",
-          border: "none",
-          padding: "14px 25px",
-          borderRadius: "10px",
-          cursor: loading
-            ? "not-allowed"
-            : "pointer",
+          ...styles.button,
+          ...(disabled || !message.trim()
+            ? styles.disabledButton
+            : {}),
         }}
       >
-        {loading ? "Sending..." : "Send"}
+        {disabled ? "..." : "Send"}
       </button>
-    </div>
+    </form>
   );
 }
+
+const styles: {
+  [key: string]: React.CSSProperties;
+} = {
+  form: {
+    display: "flex",
+    gap: "10px",
+    padding: "18px",
+    borderTop: "1px solid #e5eaf0",
+    background: "#ffffff",
+  },
+
+  input: {
+    flex: 1,
+    minWidth: 0,
+    padding: "13px 15px",
+    border: "1px solid #d6dde8",
+    borderRadius: "8px",
+    outline: "none",
+    fontSize: "14px",
+    color: "#172033",
+  },
+
+  button: {
+    minWidth: "80px",
+    padding: "13px 18px",
+    border: "none",
+    borderRadius: "8px",
+    background: "#2563eb",
+    color: "#ffffff",
+    fontSize: "14px",
+    fontWeight: "600",
+    cursor: "pointer",
+  },
+
+  disabledButton: {
+    background: "#94a3b8",
+    cursor: "not-allowed",
+  },
+};
