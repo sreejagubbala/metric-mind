@@ -1,6 +1,16 @@
 "use client";
 
-import { Message } from "../app/chat/page";
+import ChartRenderer from "./ChartRenderer";
+
+export interface Message {
+  id: number;
+  role: "user" | "assistant";
+  content: string;
+
+  chartType?: string | null;
+  chartTitle?: string | null;
+  chartData?: any[];
+}
 
 interface ChatHistoryProps {
   messages: Message[];
@@ -13,55 +23,88 @@ export default function ChatHistory({
 }: ChatHistoryProps) {
   return (
     <div style={styles.container}>
-      {messages.map((message) => (
-        <div
-          key={message.id}
-          style={{
-            ...styles.messageRow,
-            ...(message.role === "user"
-              ? styles.userRow
-              : styles.assistantRow),
-          }}
-        >
-          <div
-            style={{
-              ...styles.avatar,
-              ...(message.role === "user"
-                ? styles.userAvatar
-                : styles.assistantAvatar),
-            }}
-          >
-            {message.role === "user" ? "U" : "M"}
-          </div>
+      {messages.map((message) => {
+        const isUser =
+          message.role === "user";
 
+        return (
           <div
-            style={{
-              ...styles.message,
-              ...(message.role === "user"
-                ? styles.userMessage
-                : styles.assistantMessage),
-            }}
+            key={message.id}
+            style={
+              isUser
+                ? styles.userRow
+                : styles.assistantRow
+            }
           >
-            <div style={styles.role}>
-              {message.role === "user" ? "You" : "MetricMind AI"}
+            {/* Avatar */}
+            <div
+              style={
+                isUser
+                  ? styles.userAvatar
+                  : styles.assistantAvatar
+              }
+            >
+              {isUser ? "U" : "M"}
             </div>
 
-            <div style={styles.content}>
-              {message.content}
+            {/* Message content */}
+            <div style={styles.messageWrapper}>
+              <div style={styles.senderName}>
+                {isUser
+                  ? "You"
+                  : "MetricMind AI"}
+              </div>
+
+              <div
+                style={
+                  isUser
+                    ? styles.userMessage
+                    : styles.assistantMessage
+                }
+              >
+                {message.content}
+              </div>
+
+              {/* Chart */}
+              {!isUser &&
+                message.chartType &&
+                message.chartType !== "none" &&
+                Array.isArray(
+                  message.chartData
+                ) &&
+                message.chartData.length >
+                  0 && (
+                  <ChartRenderer
+                    chartType={
+                      message.chartType
+                    }
+                    chartTitle={
+                      message.chartTitle
+                    }
+                    data={
+                      message.chartData
+                    }
+                  />
+                )}
             </div>
           </div>
-        </div>
-      ))}
+        );
+      })}
 
+      {/* Loading message */}
       {loading && (
-        <div style={styles.messageRow}>
-          <div style={styles.avatar}>M</div>
+        <div style={styles.assistantRow}>
+          <div style={styles.assistantAvatar}>
+            M
+          </div>
 
-          <div style={styles.assistantMessage}>
-            <div style={styles.role}>MetricMind AI</div>
+          <div style={styles.messageWrapper}>
+            <div style={styles.senderName}>
+              MetricMind AI
+            </div>
 
-            <div style={styles.loading}>
-              Thinking...
+            <div style={styles.assistantMessage}>
+              Analyzing your data...
             </div>
           </div>
         </div>
@@ -70,6 +113,7 @@ export default function ChatHistory({
   );
 }
 
+
 const styles: {
   [key: string]: React.CSSProperties;
 } = {
@@ -77,81 +121,84 @@ const styles: {
     flex: 1,
     padding: "25px",
     overflowY: "auto",
-    minHeight: "520px",
-    maxHeight: "580px",
-  },
-
-  messageRow: {
-    display: "flex",
-    alignItems: "flex-start",
-    gap: "12px",
-    marginBottom: "20px",
+    minHeight: "500px",
+    boxSizing: "border-box",
   },
 
   userRow: {
-    flexDirection: "row-reverse",
+    display: "flex",
+    justifyContent: "flex-end",
+    alignItems: "flex-start",
+    gap: "10px",
+    marginBottom: "22px",
   },
 
   assistantRow: {
-    flexDirection: "row",
-  },
-
-  avatar: {
-    width: "36px",
-    height: "36px",
-    minWidth: "36px",
-    borderRadius: "50%",
     display: "flex",
-    alignItems: "center",
-    justifyContent: "center",
-    background: "#2563eb",
-    color: "#ffffff",
-    fontSize: "14px",
-    fontWeight: "700",
+    justifyContent: "flex-start",
+    alignItems: "flex-start",
+    gap: "10px",
+    marginBottom: "28px",
   },
 
   userAvatar: {
-    background: "#172033",
+    width: "34px",
+    height: "34px",
+    borderRadius: "50%",
+    background: "#2563eb",
+    color: "#ffffff",
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "center",
+    fontSize: "12px",
+    fontWeight: "700",
+    flexShrink: 0,
   },
 
   assistantAvatar: {
-    background: "#2563eb",
+    width: "34px",
+    height: "34px",
+    borderRadius: "50%",
+    background: "#172033",
+    color: "#ffffff",
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "center",
+    fontSize: "14px",
+    fontWeight: "700",
+    flexShrink: 0,
   },
 
-  message: {
-    maxWidth: "75%",
-    padding: "13px 16px",
-    borderRadius: "12px",
-    lineHeight: "1.5",
+  messageWrapper: {
+    maxWidth: "760px",
+    width: "100%",
+  },
+
+  senderName: {
+    fontSize: "13px",
+    fontWeight: "700",
+    color: "#374151",
+    marginBottom: "6px",
   },
 
   userMessage: {
+    display: "inline-block",
     background: "#2563eb",
     color: "#ffffff",
-    borderTopRightRadius: "4px",
+    padding: "11px 15px",
+    borderRadius: "14px",
+    fontSize: "14px",
+    lineHeight: "1.5",
   },
 
   assistantMessage: {
-    background: "#f1f5f9",
+    display: "inline-block",
+    background: "#f8fafc",
     color: "#172033",
-    borderTopLeftRadius: "4px",
-  },
-
-  role: {
-    fontSize: "12px",
-    fontWeight: "700",
-    marginBottom: "5px",
-    opacity: 0.75,
-  },
-
-  content: {
+    border: "1px solid #e5eaf0",
+    padding: "11px 15px",
+    borderRadius: "14px",
     fontSize: "14px",
-    whiteSpace: "pre-wrap",
-  },
-
-  loading: {
-    fontSize: "14px",
-    color: "#64748b",
-    fontStyle: "italic",
+    lineHeight: "1.5",
   },
 };
