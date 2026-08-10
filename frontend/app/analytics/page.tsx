@@ -1,12 +1,18 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import {
+  useEffect,
+  useState,
+} from "react";
 
 import {
   BarChart,
   Bar,
   LineChart,
   Line,
+  PieChart,
+  Pie,
+  Cell,
   ScatterChart,
   Scatter,
   XAxis,
@@ -15,864 +21,814 @@ import {
   Tooltip,
   Legend,
   ResponsiveContainer,
-  PieChart,
-  Pie,
-  Cell,
 } from "recharts";
 
 
-// ============================================================
-// TYPES
-// ============================================================
+interface AnalyticsData {
 
-interface RegionData {
-  Region?: string;
-  region?: string;
-  sales: number;
+  summary?: {
+    total_sales: number;
+    total_profit: number;
+    total_orders: number;
+    total_quantity: number;
+    margin: number;
+  };
+
+  sales_distribution: {
+    category: string;
+    sales: number;
+  }[];
+
+  region_sales: {
+    region: string;
+    sales: number;
+  }[];
+
+  region_profit: {
+    region: string;
+    profit: number;
+  }[];
+
+  category_sales: {
+    category: string;
+    sales: number;
+  }[];
+
+  category_orders: {
+    category: string;
+    orders: number;
+  }[];
+
+  monthly_revenue: {
+    month: string;
+    revenue: number;
+  }[];
+
+  sales_vs_profit: {
+    sales: number;
+    profit: number;
+  }[];
+
+  discount_vs_profit: {
+    discount: number;
+    profit: number;
+  }[];
+
+  quantity_vs_sales: {
+    quantity: number;
+    sales: number;
+  }[];
 }
 
-interface RegionProfitData {
-  Region?: string;
-  region?: string;
-  profit: number;
-}
 
-interface CategoryData {
-  Category?: string;
-  category?: string;
-  sales: number;
-}
+const PIE_COLORS = [
+  "#2563eb",
+  "#16a34a",
+  "#f59e0b",
+  "#dc2626",
+  "#7c3aed",
+];
 
-interface CategoryOrdersData {
-  Category?: string;
-  category?: string;
-  orders: number;
-}
-
-interface MonthlyRevenueData {
-  month: string;
-  revenue: number;
-}
-
-interface SalesProfitData {
-  sales: number;
-  profit: number;
-}
-
-interface DiscountProfitData {
-  discount: number;
-  profit: number;
-}
-
-interface QuantitySalesData {
-  quantity: number;
-  sales: number;
-}
-
-
-// ============================================================
-// API URL
-// ============================================================
-
-const API_URL = "http://localhost:8000";
-
-
-// ============================================================
-// PAGE
-// ============================================================
 
 export default function AnalyticsPage() {
 
-  const [regionSales, setRegionSales] = useState<RegionData[]>([]);
-  const [regionProfit, setRegionProfit] =
-    useState<RegionProfitData[]>([]);
+  const [data, setData] =
+    useState<AnalyticsData | null>(
+      null
+    );
 
-  const [categorySales, setCategorySales] =
-    useState<CategoryData[]>([]);
+  const [loading, setLoading] =
+    useState(true);
 
-  const [categoryOrders, setCategoryOrders] =
-    useState<CategoryOrdersData[]>([]);
-
-  const [monthlyRevenue, setMonthlyRevenue] =
-    useState<MonthlyRevenueData[]>([]);
-
-  const [salesProfit, setSalesProfit] =
-    useState<SalesProfitData[]>([]);
-
-  const [discountProfit, setDiscountProfit] =
-    useState<DiscountProfitData[]>([]);
-
-  const [quantitySales, setQuantitySales] =
-    useState<QuantitySalesData[]>([]);
-
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
+  const [error, setError] =
+    useState("");
 
 
   // ==========================================================
-  // LOAD ANALYTICS
+  // LOAD ALL ANALYTICS
   // ==========================================================
 
-  async function loadAnalytics() {
+  useEffect(() => {
 
-    setLoading(true);
-    setError("");
+    async function loadAnalytics() {
 
-    try {
+      try {
 
-      const requests = await Promise.all([
-        fetch(`${API_URL}/analytics/regions`),
-        fetch(`${API_URL}/analytics/region-profit`),
-        fetch(`${API_URL}/analytics/categories`),
-        fetch(`${API_URL}/analytics/category-orders`),
-        fetch(`${API_URL}/analytics/monthly-revenue`),
-        fetch(`${API_URL}/analytics/sales-vs-profit`),
-        fetch(`${API_URL}/analytics/discount-vs-profit`),
-        fetch(`${API_URL}/analytics/quantity-vs-sales`),
-      ]);
+        setLoading(true);
+        setError("");
 
+        const token =
+          localStorage.getItem(
+            "access_token"
+          );
 
-      // Check all responses
+        const response =
+          await fetch(
+            "http://localhost:8000/analytics/all",
+            {
+              method: "GET",
 
-      for (const response of requests) {
+              headers: {
+                ...(token
+                  ? {
+                      Authorization:
+                        `Bearer ${token}`,
+                    }
+                  : {}),
+              },
+
+              cache: "no-store",
+            }
+          );
+
 
         if (!response.ok) {
 
+          const errorData =
+            await response
+              .json()
+              .catch(() => ({}));
+
           throw new Error(
-            `${response.status} ${response.statusText}`
+            errorData.detail ||
+              `Request failed: ${response.status}`
           );
-
         }
+
+
+        const result =
+          await response.json();
+
+        setData(result);
+
+      } catch (err) {
+
+        console.error(
+          "Analytics error:",
+          err
+        );
+
+        setError(
+          err instanceof Error
+            ? err.message
+            : "Failed to load analytics."
+        );
+
+      } finally {
+
+        setLoading(false);
       }
-
-
-      const [
-        regionSalesData,
-        regionProfitData,
-        categorySalesData,
-        categoryOrdersData,
-        monthlyRevenueData,
-        salesProfitData,
-        discountProfitData,
-        quantitySalesData,
-      ] = await Promise.all(
-        requests.map(
-          (response) => response.json()
-        )
-      );
-
-
-      setRegionSales(
-        Array.isArray(regionSalesData)
-          ? regionSalesData
-          : []
-      );
-
-      setRegionProfit(
-        Array.isArray(regionProfitData)
-          ? regionProfitData
-          : []
-      );
-
-      setCategorySales(
-        Array.isArray(categorySalesData)
-          ? categorySalesData
-          : []
-      );
-
-      setCategoryOrders(
-        Array.isArray(categoryOrdersData)
-          ? categoryOrdersData
-          : []
-      );
-
-      setMonthlyRevenue(
-        Array.isArray(monthlyRevenueData)
-          ? monthlyRevenueData
-          : []
-      );
-
-      setSalesProfit(
-        Array.isArray(salesProfitData)
-          ? salesProfitData
-          : []
-      );
-
-      setDiscountProfit(
-        Array.isArray(discountProfitData)
-          ? discountProfitData
-          : []
-      );
-
-      setQuantitySales(
-        Array.isArray(quantitySalesData)
-          ? quantitySalesData
-          : []
-      );
-
-    } catch (err) {
-
-      console.error(
-        "Analytics loading error:",
-        err
-      );
-
-      setError(
-        err instanceof Error
-          ? err.message
-          : "Unable to load analytics data."
-      );
-
-    } finally {
-
-      setLoading(false);
     }
-  }
 
 
-  useEffect(() => {
     loadAnalytics();
+
   }, []);
 
 
   // ==========================================================
-  // PIE COLORS
+  // LOADING
   // ==========================================================
 
-  const pieColors = [
-    "#2563eb",
-    "#16a34a",
-    "#f97316",
-    "#9333ea",
-    "#dc2626",
-  ];
+  if (loading) {
+
+    return (
+      <main style={styles.page}>
+
+        <div style={styles.loadingBox}>
+
+          <div style={styles.spinner} />
+
+          <h2>
+            Loading Analytics...
+          </h2>
+
+          <p>
+            Preparing your business insights.
+          </p>
+
+        </div>
+
+      </main>
+    );
+  }
 
 
   // ==========================================================
-  // RENDER
+  // ERROR
+  // ==========================================================
+
+  if (error) {
+
+    return (
+      <main style={styles.page}>
+
+        <div style={styles.errorBox}>
+
+          <h2>
+            Unable to load analytics
+          </h2>
+
+          <p>
+            {error}
+          </p>
+
+          <button
+            style={styles.retryButton}
+            onClick={() =>
+              window.location.reload()
+            }
+          >
+            Retry
+          </button>
+
+        </div>
+
+      </main>
+    );
+  }
+
+
+  if (!data) {
+    return null;
+  }
+
+
+  const summary =
+    data.summary || {
+      total_sales: 0,
+      total_profit: 0,
+      total_orders: 0,
+      total_quantity: 0,
+      margin: 0,
+    };
+
+
+  // ==========================================================
+  // PAGE
   // ==========================================================
 
   return (
 
     <main style={styles.page}>
 
-      {/* ======================================================
-          HEADER
-      ====================================================== */}
+      <div style={styles.container}>
 
-      <header style={styles.header}>
+        {/* ================================================== */}
+        {/* HEADER */}
+        {/* ================================================== */}
 
-        <div>
+        <div style={styles.header}>
 
-          <h1 style={styles.headerTitle}>
-            MetricMind Analytics
-          </h1>
+          <div>
 
-        </div>
+            <h1 style={styles.title}>
+              Analytics
+            </h1>
 
-        <div style={styles.headerRight}>
+            <p style={styles.subtitle}>
+              Complete view of your business
+              performance
+            </p>
 
-          <span>
-            🔔 Notifications
-          </span>
-
-          <span>
-            👤 Admin
-          </span>
+          </div>
 
           <button
-            style={styles.logoutButton}
+            style={styles.dashboardButton}
             onClick={() => {
-              localStorage.removeItem(
-                "access_token"
-              );
-
-              window.location.href = "/login";
+              window.location.href =
+                "/dashboard";
             }}
           >
-            Logout
+            Dashboard
           </button>
 
         </div>
 
-      </header>
 
+        {/* ================================================== */}
+        {/* SUMMARY */}
+        {/* ================================================== */}
 
-      {/* ======================================================
-          LAYOUT
-      ====================================================== */}
+        <section>
 
-      <div style={styles.layout}>
-
-
-        {/* ====================================================
-            SIDEBAR
-        ==================================================== */}
-
-        <aside style={styles.sidebar}>
-
-          <h2 style={styles.logo}>
-            MetricMind
+          <h2 style={styles.sectionTitle}>
+            Business Summary
           </h2>
 
-          <nav>
+          <div style={styles.cards}>
 
-            <a
-              href="/"
-              style={styles.navItem}
-            >
-              Home
-            </a>
+            <MetricCard
+              title="Total Sales"
+              value={`$${summary.total_sales.toLocaleString(
+                undefined,
+                {
+                  maximumFractionDigits: 2,
+                }
+              )}`}
+            />
 
-            <a
-              href="/chat"
-              style={styles.navItem}
-            >
-              Chat
-            </a>
+            <MetricCard
+              title="Total Profit"
+              value={`$${summary.total_profit.toLocaleString(
+                undefined,
+                {
+                  maximumFractionDigits: 2,
+                }
+              )}`}
+            />
 
-            <a
-              href="/dashboard"
-              style={styles.navItem}
-            >
-              Dashboard
-            </a>
+            <MetricCard
+              title="Total Orders"
+              value={summary.total_orders.toLocaleString()}
+            />
 
-            <a
-              href="/analytics"
-              style={{
-                ...styles.navItem,
-                ...styles.activeNav,
-              }}
-            >
-              Analytics
-            </a>
+            <MetricCard
+              title="Total Quantity"
+              value={summary.total_quantity.toLocaleString()}
+            />
 
-            <a
-              href="/records"
-              style={styles.navItem}
-            >
-              Records
-            </a>
-
-            <a
-              href="/settings"
-              style={styles.navItem}
-            >
-              ⚙ Settings
-            </a>
-
-          </nav>
-
-        </aside>
-
-
-        {/* ====================================================
-            MAIN CONTENT
-        ==================================================== */}
-
-        <section style={styles.content}>
-
-          <div style={styles.pageHeading}>
-
-            <div>
-
-              <h2 style={styles.mainTitle}>
-                Business Analytics
-              </h2>
-
-              <p style={styles.description}>
-                View all your business performance
-                metrics in one place.
-              </p>
-
-            </div>
-
-            <button
-              style={styles.refreshButton}
-              onClick={loadAnalytics}
-            >
-              ↻ Refresh
-            </button>
+            <MetricCard
+              title="Profit Margin"
+              value={`${summary.margin.toFixed(
+                2
+              )}%`}
+            />
 
           </div>
 
-
-          {/* ==================================================
-              ERROR
-          ================================================== */}
-
-          {error && (
-
-            <div style={styles.errorBox}>
-
-              <strong>
-                Unable to load analytics
-              </strong>
-
-              <span>
-                {error}
-              </span>
-
-            </div>
-
-          )}
-
-
-          {/* ==================================================
-              LOADING
-          ================================================== */}
-
-          {loading ? (
-
-            <div style={styles.loading}>
-              Loading analytics...
-            </div>
-
-          ) : (
-
-            <div style={styles.grid}>
-
-
-              {/* =================================================
-                  SALES BY REGION
-              ================================================= */}
-
-              <ChartCard
-                title="Sales by Region"
-                subtitle="Total sales across regions"
-              >
-
-                <ResponsiveContainer
-                  width="100%"
-                  height="100%"
-                >
-
-                  <BarChart
-                    data={regionSales}
-                  >
-
-                    <CartesianGrid
-                      strokeDasharray="3 3"
-                    />
-
-                    <XAxis
-                      dataKey="Region"
-                    />
-
-                    <YAxis />
-
-                    <Tooltip />
-
-                    <Legend />
-
-                    <Bar
-                      dataKey="sales"
-                      name="Sales"
-                      fill="#2563eb"
-                    />
-
-                  </BarChart>
-
-                </ResponsiveContainer>
-
-              </ChartCard>
-
-
-              {/* =================================================
-                  PROFIT BY REGION
-              ================================================= */}
-
-              <ChartCard
-                title="Profit by Region"
-                subtitle="Total profit across regions"
-              >
-
-                <ResponsiveContainer
-                  width="100%"
-                  height="100%"
-                >
-
-                  <BarChart
-                    data={regionProfit}
-                  >
-
-                    <CartesianGrid
-                      strokeDasharray="3 3"
-                    />
-
-                    <XAxis
-                      dataKey="Region"
-                    />
-
-                    <YAxis />
-
-                    <Tooltip />
-
-                    <Legend />
-
-                    <Bar
-                      dataKey="profit"
-                      name="Profit"
-                      fill="#16a34a"
-                    />
-
-                  </BarChart>
-
-                </ResponsiveContainer>
-
-              </ChartCard>
-
-
-              {/* =================================================
-                  SALES BY CATEGORY
-              ================================================= */}
-
-              <ChartCard
-                title="Sales by Category"
-                subtitle="Category-wise sales performance"
-              >
-
-                <ResponsiveContainer
-                  width="100%"
-                  height="100%"
-                >
-
-                  <BarChart
-                    data={categorySales}
-                  >
-
-                    <CartesianGrid
-                      strokeDasharray="3 3"
-                    />
-
-                    <XAxis
-                      dataKey="Category"
-                    />
-
-                    <YAxis />
-
-                    <Tooltip />
-
-                    <Legend />
-
-                    <Bar
-                      dataKey="sales"
-                      name="Sales"
-                      fill="#7c3aed"
-                    />
-
-                  </BarChart>
-
-                </ResponsiveContainer>
-
-              </ChartCard>
-
-
-              {/* =================================================
-                  ORDERS BY CATEGORY
-              ================================================= */}
-
-              <ChartCard
-                title="Orders by Category"
-                subtitle="Number of orders by category"
-              >
-
-                <ResponsiveContainer
-                  width="100%"
-                  height="100%"
-                >
-
-                  <BarChart
-                    data={categoryOrders}
-                  >
-
-                    <CartesianGrid
-                      strokeDasharray="3 3"
-                    />
-
-                    <XAxis
-                      dataKey="Category"
-                    />
-
-                    <YAxis />
-
-                    <Tooltip />
-
-                    <Legend />
-
-                    <Bar
-                      dataKey="orders"
-                      name="Orders"
-                      fill="#f97316"
-                    />
-
-                  </BarChart>
-
-                </ResponsiveContainer>
-
-              </ChartCard>
-
-
-              {/* =================================================
-                  MONTHLY REVENUE
-              ================================================= */}
-
-              <ChartCard
-                title="Monthly Revenue"
-                subtitle="Revenue trend over time"
-                wide
-              >
-
-                <ResponsiveContainer
-                  width="100%"
-                  height="100%"
-                >
-
-                  <LineChart
-                    data={monthlyRevenue}
-                  >
-
-                    <CartesianGrid
-                      strokeDasharray="3 3"
-                    />
-
-                    <XAxis
-                      dataKey="month"
-                    />
-
-                    <YAxis />
-
-                    <Tooltip />
-
-                    <Legend />
-
-                    <Line
-                      type="monotone"
-                      dataKey="revenue"
-                      name="Revenue"
-                      stroke="#2563eb"
-                      strokeWidth={3}
-                      dot={false}
-                    />
-
-                  </LineChart>
-
-                </ResponsiveContainer>
-
-              </ChartCard>
-
-
-              {/* =================================================
-                  SALES DISTRIBUTION
-              ================================================= */}
-
-              <ChartCard
-                title="Sales Distribution"
-                subtitle="Sales share by category"
-              >
-
-                <ResponsiveContainer
-                  width="100%"
-                  height="100%"
-                >
-
-                  <PieChart>
-
-                    <Pie
-                      data={categorySales}
-                      dataKey="sales"
-                      nameKey="Category"
-                      cx="50%"
-                      cy="50%"
-                      outerRadius={100}
-                      label
-                    >
-
-                      {categorySales.map(
-                        (_, index) => (
-
-                          <Cell
-                            key={index}
-                            fill={
-                              pieColors[
-                                index %
-                                pieColors.length
-                              ]
-                            }
-                          />
-
-                        )
-                      )}
-
-                    </Pie>
-
-                    <Tooltip />
-
-                    <Legend />
-
-                  </PieChart>
-
-                </ResponsiveContainer>
-
-              </ChartCard>
-
-
-              {/* =================================================
-                  SALES VS PROFIT
-              ================================================= */}
-
-              <ChartCard
-                title="Sales vs Profit"
-                subtitle="Relationship between sales and profit"
-              >
-
-                <ResponsiveContainer
-                  width="100%"
-                  height="100%"
-                >
-
-                  <ScatterChart>
-
-                    <CartesianGrid />
-
-                    <XAxis
-                      type="number"
-                      dataKey="sales"
-                      name="Sales"
-                    />
-
-                    <YAxis
-                      type="number"
-                      dataKey="profit"
-                      name="Profit"
-                    />
-
-                    <Tooltip
-                      cursor={{
-                        strokeDasharray:
-                          "3 3",
-                      }}
-                    />
-
-                    <Legend />
-
-                    <Scatter
-                      name="Sales vs Profit"
-                      data={salesProfit}
-                      fill="#2563eb"
-                    />
-
-                  </ScatterChart>
-
-                </ResponsiveContainer>
-
-              </ChartCard>
-
-
-              {/* =================================================
-                  DISCOUNT VS PROFIT
-              ================================================= */}
-
-              <ChartCard
-                title="Discount vs Profit"
-                subtitle="Relationship between discount and profit"
-              >
-
-                <ResponsiveContainer
-                  width="100%"
-                  height="100%"
-                >
-
-                  <ScatterChart>
-
-                    <CartesianGrid />
-
-                    <XAxis
-                      type="number"
-                      dataKey="discount"
-                      name="Discount"
-                    />
-
-                    <YAxis
-                      type="number"
-                      dataKey="profit"
-                      name="Profit"
-                    />
-
-                    <Tooltip />
-
-                    <Legend />
-
-                    <Scatter
-                      name="Discount vs Profit"
-                      data={discountProfit}
-                      fill="#dc2626"
-                    />
-
-                  </ScatterChart>
-
-                </ResponsiveContainer>
-
-              </ChartCard>
-
-
-              {/* =================================================
-                  QUANTITY VS SALES
-              ================================================= */}
-
-              <ChartCard
-                title="Quantity vs Sales"
-                subtitle="Relationship between quantity and sales"
-              >
-
-                <ResponsiveContainer
-                  width="100%"
-                  height="100%"
-                >
-
-                  <ScatterChart>
-
-                    <CartesianGrid />
-
-                    <XAxis
-                      type="number"
-                      dataKey="quantity"
-                      name="Quantity"
-                    />
-
-                    <YAxis
-                      type="number"
-                      dataKey="sales"
-                      name="Sales"
-                    />
-
-                    <Tooltip />
-
-                    <Legend />
-
-                    <Scatter
-                      name="Quantity vs Sales"
-                      data={quantitySales}
-                      fill="#9333ea"
-                    />
-
-                  </ScatterChart>
-
-                </ResponsiveContainer>
-
-              </ChartCard>
-
-
-            </div>
-
-          )}
-
         </section>
+
+
+        {/* ================================================== */}
+        {/* SALES DISTRIBUTION */}
+        {/* ================================================== */}
+
+        <ChartCard
+          title="Sales Distribution"
+          subtitle="Sales contribution by category"
+        >
+
+          <ResponsiveContainer
+            width="100%"
+            height={350}
+          >
+
+            <PieChart>
+
+              <Pie
+                data={
+                  data.sales_distribution
+                }
+                dataKey="sales"
+                nameKey="category"
+                cx="50%"
+                cy="50%"
+                outerRadius={120}
+                label
+              >
+
+                {data.sales_distribution.map(
+                  (_, index) => (
+
+                    <Cell
+                      key={index}
+                      fill={
+                        PIE_COLORS[
+                          index %
+                            PIE_COLORS.length
+                        ]
+                      }
+                    />
+
+                  )
+                )}
+
+              </Pie>
+
+              <Tooltip />
+
+              <Legend />
+
+            </PieChart>
+
+          </ResponsiveContainer>
+
+        </ChartCard>
+
+
+        {/* ================================================== */}
+        {/* REGION CHARTS */}
+        {/* ================================================== */}
+
+        <div style={styles.twoColumns}>
+
+          <ChartCard
+            title="Sales by Region"
+            subtitle="Regional sales performance"
+          >
+
+            <ResponsiveContainer
+              width="100%"
+              height={350}
+            >
+
+              <BarChart
+                data={data.region_sales}
+              >
+
+                <CartesianGrid
+                  strokeDasharray="3 3"
+                />
+
+                <XAxis
+                  dataKey="region"
+                />
+
+                <YAxis />
+
+                <Tooltip />
+
+                <Legend />
+
+                <Bar
+                  dataKey="sales"
+                  name="Sales"
+                  fill="#2563eb"
+                  radius={[6, 6, 0, 0]}
+                />
+
+              </BarChart>
+
+            </ResponsiveContainer>
+
+          </ChartCard>
+
+
+          <ChartCard
+            title="Profit by Region"
+            subtitle="Regional profit performance"
+          >
+
+            <ResponsiveContainer
+              width="100%"
+              height={350}
+            >
+
+              <BarChart
+                data={data.region_profit}
+              >
+
+                <CartesianGrid
+                  strokeDasharray="3 3"
+                />
+
+                <XAxis
+                  dataKey="region"
+                />
+
+                <YAxis />
+
+                <Tooltip />
+
+                <Legend />
+
+                <Bar
+                  dataKey="profit"
+                  name="Profit"
+                  fill="#16a34a"
+                  radius={[6, 6, 0, 0]}
+                />
+
+              </BarChart>
+
+            </ResponsiveContainer>
+
+          </ChartCard>
+
+        </div>
+
+
+        {/* ================================================== */}
+        {/* CATEGORY CHARTS */}
+        {/* ================================================== */}
+
+        <div style={styles.twoColumns}>
+
+          <ChartCard
+            title="Sales by Category"
+            subtitle="Category-wise sales"
+          >
+
+            <ResponsiveContainer
+              width="100%"
+              height={350}
+            >
+
+              <BarChart
+                data={data.category_sales}
+              >
+
+                <CartesianGrid
+                  strokeDasharray="3 3"
+                />
+
+                <XAxis
+                  dataKey="category"
+                />
+
+                <YAxis />
+
+                <Tooltip />
+
+                <Legend />
+
+                <Bar
+                  dataKey="sales"
+                  name="Sales"
+                  fill="#7c3aed"
+                  radius={[6, 6, 0, 0]}
+                />
+
+              </BarChart>
+
+            </ResponsiveContainer>
+
+          </ChartCard>
+
+
+          <ChartCard
+            title="Orders by Category"
+            subtitle="Number of orders by category"
+          >
+
+            <ResponsiveContainer
+              width="100%"
+              height={350}
+            >
+
+              <BarChart
+                data={data.category_orders}
+              >
+
+                <CartesianGrid
+                  strokeDasharray="3 3"
+                />
+
+                <XAxis
+                  dataKey="category"
+                />
+
+                <YAxis />
+
+                <Tooltip />
+
+                <Legend />
+
+                <Bar
+                  dataKey="orders"
+                  name="Orders"
+                  fill="#f59e0b"
+                  radius={[6, 6, 0, 0]}
+                />
+
+              </BarChart>
+
+            </ResponsiveContainer>
+
+          </ChartCard>
+
+        </div>
+
+
+        {/* ================================================== */}
+        {/* MONTHLY REVENUE */}
+        {/* ================================================== */}
+
+        <ChartCard
+          title="Monthly Revenue"
+          subtitle="Revenue trend over time"
+        >
+
+          <ResponsiveContainer
+            width="100%"
+            height={400}
+          >
+
+            <LineChart
+              data={data.monthly_revenue}
+            >
+
+              <CartesianGrid
+                strokeDasharray="3 3"
+              />
+
+              <XAxis
+                dataKey="month"
+              />
+
+              <YAxis />
+
+              <Tooltip />
+
+              <Legend />
+
+              <Line
+                type="monotone"
+                dataKey="revenue"
+                name="Revenue"
+                stroke="#2563eb"
+                strokeWidth={3}
+                dot={{ r: 4 }}
+              />
+
+            </LineChart>
+
+          </ResponsiveContainer>
+
+        </ChartCard>
+
+
+        {/* ================================================== */}
+        {/* SCATTER CHARTS */}
+        {/* ================================================== */}
+
+        <div style={styles.twoColumns}>
+
+          <ChartCard
+            title="Sales vs Profit"
+            subtitle="Relationship between sales and profit"
+          >
+
+            <ResponsiveContainer
+              width="100%"
+              height={350}
+            >
+
+              <ScatterChart>
+
+                <CartesianGrid />
+
+                <XAxis
+                  type="number"
+                  dataKey="sales"
+                  name="Sales"
+                />
+
+                <YAxis
+                  type="number"
+                  dataKey="profit"
+                  name="Profit"
+                />
+
+                <Tooltip
+                  cursor={{
+                    strokeDasharray:
+                      "3 3",
+                  }}
+                />
+
+                <Legend />
+
+                <Scatter
+                  name="Sales vs Profit"
+                  data={
+                    data.sales_vs_profit
+                  }
+                  fill="#2563eb"
+                />
+
+              </ScatterChart>
+
+            </ResponsiveContainer>
+
+          </ChartCard>
+
+
+          <ChartCard
+            title="Discount vs Profit"
+            subtitle="Impact of discount on profit"
+          >
+
+            <ResponsiveContainer
+              width="100%"
+              height={350}
+            >
+
+              <ScatterChart>
+
+                <CartesianGrid />
+
+                <XAxis
+                  type="number"
+                  dataKey="discount"
+                  name="Discount"
+                />
+
+                <YAxis
+                  type="number"
+                  dataKey="profit"
+                  name="Profit"
+                />
+
+                <Tooltip />
+
+                <Legend />
+
+                <Scatter
+                  name="Discount vs Profit"
+                  data={
+                    data.discount_vs_profit
+                  }
+                  fill="#dc2626"
+                />
+
+              </ScatterChart>
+
+            </ResponsiveContainer>
+
+          </ChartCard>
+
+        </div>
+
+
+        <ChartCard
+          title="Quantity vs Sales"
+          subtitle="Relationship between quantity and sales"
+        >
+
+          <ResponsiveContainer
+            width="100%"
+            height={400}
+          >
+
+            <ScatterChart>
+
+              <CartesianGrid />
+
+              <XAxis
+                type="number"
+                dataKey="quantity"
+                name="Quantity"
+              />
+
+              <YAxis
+                type="number"
+                dataKey="sales"
+                name="Sales"
+              />
+
+              <Tooltip />
+
+              <Legend />
+
+              <Scatter
+                name="Quantity vs Sales"
+                data={
+                  data.quantity_vs_sales
+                }
+                fill="#16a34a"
+              />
+
+            </ScatterChart>
+
+          </ResponsiveContainer>
+
+        </ChartCard>
+
 
       </div>
 
     </main>
+  );
+}
+
+
+// ============================================================
+// METRIC CARD
+// ============================================================
+
+function MetricCard({
+  title,
+  value,
+}: {
+  title: string;
+  value: string;
+}) {
+
+  return (
+
+    <div style={styles.metricCard}>
+
+      <p style={styles.metricTitle}>
+        {title}
+      </p>
+
+      <h3 style={styles.metricValue}>
+        {value}
+      </h3>
+
+    </div>
   );
 }
 
@@ -885,42 +841,35 @@ function ChartCard({
   title,
   subtitle,
   children,
-  wide = false,
 }: {
   title: string;
   subtitle: string;
   children: React.ReactNode;
-  wide?: boolean;
 }) {
 
   return (
 
-    <div
-      style={{
-        ...styles.chartCard,
-        ...(wide
-          ? styles.wideCard
-          : {}),
-      }}
-    >
+    <section style={styles.chartCard}>
 
       <div style={styles.chartHeader}>
 
-        <h3 style={styles.chartTitle}>
-          {title}
-        </h3>
+        <div>
 
-        <p style={styles.chartSubtitle}>
-          {subtitle}
-        </p>
+          <h2 style={styles.chartTitle}>
+            {title}
+          </h2>
+
+          <p style={styles.chartSubtitle}>
+            {subtitle}
+          </p>
+
+        </div>
 
       </div>
 
-      <div style={styles.chartArea}>
-        {children}
-      </div>
+      {children}
 
-    </div>
+    </section>
   );
 }
 
@@ -936,188 +885,167 @@ const styles: {
   page: {
     minHeight: "100vh",
     background: "#f4f7fb",
+    padding: "30px 20px",
     fontFamily:
       "Arial, Helvetica, sans-serif",
   },
 
+  container: {
+    maxWidth: "1250px",
+    margin: "0 auto",
+  },
+
   header: {
-    height: "64px",
-    background: "#ffffff",
-    borderBottom:
-      "1px solid #e5e7eb",
     display: "flex",
-    alignItems: "center",
     justifyContent:
       "space-between",
-    padding:
-      "0 24px",
-    marginLeft: "135px",
-  },
-
-  headerTitle: {
-    margin: 0,
-    fontSize: "18px",
-    color: "#172033",
-  },
-
-  headerRight: {
-    display: "flex",
     alignItems: "center",
-    gap: "20px",
-    fontSize: "13px",
-    color: "#172033",
+    marginBottom: "30px",
   },
 
-  logoutButton: {
-    border: "none",
-    background: "#172033",
-    color: "#ffffff",
-    padding: "7px 12px",
-    borderRadius: "6px",
-    cursor: "pointer",
-  },
-
-  layout: {
-    display: "flex",
-  },
-
-  sidebar: {
-    width: "135px",
-    minHeight: "calc(100vh - 64px)",
-    background: "#1e293b",
-    position: "fixed",
-    left: 0,
-    top: 0,
-    paddingTop: "18px",
-  },
-
-  logo: {
-    color: "#ffffff",
-    fontSize: "18px",
-    margin:
-      "0 14px 28px",
-  },
-
-  navItem: {
-    display: "block",
-    color: "#ffffff",
-    textDecoration: "none",
-    padding:
-      "11px 14px",
-    fontSize: "12px",
-    marginBottom: "3px",
-  },
-
-  activeNav: {
-    background: "#2563eb",
-    borderRadius: "5px",
-    margin:
-      "0 8px 3px",
-    padding:
-      "11px 6px",
-  },
-
-  content: {
-    marginLeft: "135px",
-    width: "calc(100% - 135px)",
-    padding: "20px",
-  },
-
-  pageHeading: {
-    display: "flex",
-    alignItems: "center",
-    justifyContent:
-      "space-between",
-    marginBottom: "15px",
-  },
-
-  mainTitle: {
+  title: {
     margin: 0,
-    fontSize: "24px",
+    fontSize: "32px",
+    fontWeight: 700,
     color: "#172033",
   },
 
-  description: {
+  subtitle: {
     margin:
-      "5px 0 0",
-    fontSize: "12px",
-    color: "#64748b",
+      "7px 0 0",
+    color: "#718096",
+    fontSize: "15px",
   },
 
-  refreshButton: {
+  dashboardButton: {
     border: "none",
     background: "#2563eb",
     color: "#ffffff",
     padding:
-      "10px 16px",
-    borderRadius: "6px",
-    cursor: "pointer",
+      "11px 20px",
+    borderRadius: "8px",
+    fontSize: "14px",
     fontWeight: 600,
+    cursor: "pointer",
   },
 
-  errorBox: {
-    display: "flex",
-    flexDirection: "column",
-    gap: "5px",
-    background: "#fff1f2",
-    border:
-      "1px solid #fecdd3",
-    color: "#be123c",
-    padding: "10px 14px",
-    borderRadius: "6px",
-    marginBottom: "12px",
-    fontSize: "12px",
+  sectionTitle: {
+    fontSize: "21px",
+    color: "#172033",
+    margin:
+      "0 0 16px",
   },
 
-  loading: {
+  cards: {
+    display: "grid",
+    gridTemplateColumns:
+      "repeat(5, 1fr)",
+    gap: "16px",
+    marginBottom: "28px",
+  },
+
+  metricCard: {
     background: "#ffffff",
-    padding: "50px",
-    textAlign: "center",
-    borderRadius: "10px",
-    color: "#64748b",
+    border:
+      "1px solid #e5eaf0",
+    borderRadius: "12px",
+    padding: "20px",
+    boxShadow:
+      "0 4px 15px rgba(0,0,0,0.04)",
   },
 
-  grid: {
+  metricTitle: {
+    margin: 0,
+    color: "#718096",
+    fontSize: "13px",
+  },
+
+  metricValue: {
+    margin:
+      "10px 0 0",
+    color: "#172033",
+    fontSize: "22px",
+    fontWeight: 700,
+  },
+
+  twoColumns: {
     display: "grid",
     gridTemplateColumns:
       "repeat(2, minmax(0, 1fr))",
-    gap: "12px",
+    gap: "20px",
+    marginBottom: "20px",
   },
 
   chartCard: {
     background: "#ffffff",
     border:
-      "1px solid #e5e7eb",
-    borderRadius: "8px",
-    padding: "12px",
-    minHeight: "300px",
+      "1px solid #e5eaf0",
+    borderRadius: "14px",
+    padding: "20px",
+    marginBottom: "20px",
     boxShadow:
-      "0 2px 8px rgba(0,0,0,0.04)",
-  },
-
-  wideCard: {
-    gridColumn: "1 / -1",
+      "0 4px 15px rgba(0,0,0,0.04)",
   },
 
   chartHeader: {
-    marginBottom: "8px",
+    marginBottom: "12px",
   },
 
   chartTitle: {
     margin: 0,
-    fontSize: "14px",
+    fontSize: "18px",
+    fontWeight: 700,
     color: "#172033",
   },
 
   chartSubtitle: {
     margin:
-      "3px 0 0",
-    fontSize: "10px",
-    color: "#64748b",
+      "5px 0 0",
+    fontSize: "13px",
+    color: "#718096",
   },
 
-  chartArea: {
-    width: "100%",
-    height: "240px",
+  loadingBox: {
+    minHeight: "80vh",
+    display: "flex",
+    flexDirection: "column",
+    justifyContent: "center",
+    alignItems: "center",
+    color: "#172033",
+  },
+
+  spinner: {
+    width: "35px",
+    height: "35px",
+    border:
+      "4px solid #e5eaf0",
+    borderTop:
+      "4px solid #2563eb",
+    borderRadius: "50%",
+    marginBottom: "18px",
+    animation:
+      "spin 1s linear infinite",
+  },
+
+  errorBox: {
+    maxWidth: "600px",
+    margin: "100px auto",
+    padding: "30px",
+    background: "#ffffff",
+    borderRadius: "12px",
+    textAlign: "center",
+    border:
+      "1px solid #fecaca",
+  },
+
+  retryButton: {
+    marginTop: "15px",
+    border: "none",
+    background: "#2563eb",
+    color: "#ffffff",
+    padding:
+      "10px 20px",
+    borderRadius: "8px",
+    cursor: "pointer",
   },
 };
