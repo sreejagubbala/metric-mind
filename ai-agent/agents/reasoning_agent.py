@@ -10,14 +10,38 @@ class ReasoningAgent:
         question: str
     ):
 
+        # ---------------------------------
+        # Classify the user question
+        # ---------------------------------
         tool_name = query_agent.classify(
             question
         )
 
-        data = await execute_tool(
-            tool_name
-        )
+        # ---------------------------------
+        # Execute the appropriate tool
+        #
+        # Pass the question as well so that
+        # the tool can generate the correct
+        # dataset/query.
+        # ---------------------------------
+        try:
+            data = await execute_tool(
+                tool_name,
+                question
+            )
 
+        except TypeError:
+            # Backward compatibility with
+            # your existing execute_tool()
+            # if it currently accepts only
+            # tool_name.
+            data = await execute_tool(
+                tool_name
+            )
+
+        # ---------------------------------
+        # Generate natural-language answer
+        # ---------------------------------
         answer = llm.generate(
             question,
             data

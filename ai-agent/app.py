@@ -15,7 +15,6 @@ app = FastAPI(
 
 
 class AskRequest(BaseModel):
-
     question: str = Field(
         ...,
         min_length=2,
@@ -24,11 +23,12 @@ class AskRequest(BaseModel):
 
 
 class AskResponse(BaseModel):
-
     question: str
     answer: str
     tool_used: str
     visualization: str
+    chart_type: str | None = None
+    chart_title: str | None = None
     data: Any | None = None
 
 
@@ -63,18 +63,40 @@ async def ask(request: AskRequest):
             request.question
         )
 
-        chart = (
-            visualization_agent.determine_chart(
-                request.question,
-                result["data"]
-            )
+        chart = visualization_agent.determine_chart(
+            request.question,
+            result["data"]
         )
+
+        chart_type = None
+
+        if chart:
+            chart_lower = str(chart).lower()
+
+            if "bar" in chart_lower:
+                chart_type = "bar"
+
+            elif "line" in chart_lower:
+                chart_type = "line"
+
+            elif "pie" in chart_lower:
+                chart_type = "pie"
+
+            elif "scatter" in chart_lower:
+                chart_type = "scatter"
+
+        chart_title = None
+
+        if chart_type:
+            chart_title = request.question.strip().title()
 
         return AskResponse(
             question=request.question,
             answer=result["answer"],
             tool_used=result["tool_used"],
             visualization=chart,
+            chart_type=chart_type,
+            chart_title=chart_title,
             data=result["data"],
         )
 
