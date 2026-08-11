@@ -1,7 +1,6 @@
-from datetime import datetime
+from datetime import datetime, timezone
 
-from sqlalchemy import Boolean, DateTime, Integer, String
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy import Boolean, Column, DateTime, Integer, String
 
 from backend.database import Base
 
@@ -9,45 +8,46 @@ from backend.database import Base
 class User(Base):
     __tablename__ = "users"
 
-    id: Mapped[int] = mapped_column(
+    id = Column(
         Integer,
         primary_key=True,
         index=True,
+        autoincrement=True,
     )
 
-    username: Mapped[str] = mapped_column(
+    username = Column(
         String(100),
         unique=True,
-        index=True,
         nullable=False,
+        index=True,
     )
 
-    email: Mapped[str] = mapped_column(
+    email = Column(
         String(255),
         unique=True,
-        index=True,
         nullable=False,
+        index=True,
     )
 
-    hashed_password: Mapped[str] = mapped_column(
+    hashed_password = Column(
         String(255),
         nullable=False,
     )
 
-    role: Mapped[str] = mapped_column(
+    role = Column(
         String(50),
+        nullable=False,
         default="user",
-        nullable=False,
     )
 
-    is_active: Mapped[bool] = mapped_column(
+    is_active = Column(
         Boolean,
-        default=True,
         nullable=False,
+        default=True,
     )
 
-    created_at: Mapped[datetime] = mapped_column(
-        DateTime,
-        default=datetime.utcnow,
+    created_at = Column(
+        DateTime(timezone=True),
         nullable=False,
+        default=lambda: datetime.now(timezone.utc),
     )

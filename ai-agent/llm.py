@@ -32,39 +32,56 @@ class LLM:
     def generate(
         self,
         question: str,
-        data
+        data,
     ):
 
-        if not self.client:
+        # ========================================================
+        # OPENAI
+        # ========================================================
 
-            return self.fallback(
-                question,
-                data
-            )
+        if self.client:
 
-        data_text = json.dumps(
+            try:
+
+                data_text = json.dumps(
+                    data,
+                    indent=2,
+                    default=str,
+                )
+
+                prompt = REASONING_PROMPT.format(
+                    question=question,
+                    data=data_text,
+                )
+
+                response = self.client.responses.create(
+                    model=OPENAI_MODEL,
+                    instructions=SYSTEM_PROMPT,
+                    input=prompt,
+                )
+
+                return response.output_text.strip()
+
+            except Exception as exc:
+
+                print(
+                    "LLM error:",
+                    repr(exc),
+                )
+
+        # ========================================================
+        # FALLBACK
+        # ========================================================
+
+        return self.fallback(
+            question,
             data,
-            indent=2,
-            default=str
         )
-
-        prompt = REASONING_PROMPT.format(
-            question=question,
-            data=data_text
-        )
-
-        response = self.client.responses.create(
-            model=OPENAI_MODEL,
-            instructions=SYSTEM_PROMPT,
-            input=prompt,
-        )
-
-        return response.output_text.strip()
 
     def fallback(
         self,
         question: str,
-        data
+        data,
     ):
 
         if not data:
@@ -74,32 +91,105 @@ class LLM:
                 "for this question."
             )
 
+        text = question.lower()
+
+        # ========================================================
+        # SIMPLE DICT
+        # ========================================================
+
         if isinstance(data, dict):
 
-            important_fields = [
-                "total_sales",
-                "sales",
-                "total_profit",
-                "profit",
-                "total_orders",
-                "orders",
-            ]
+            parts = []
 
-            for field in important_fields:
+            for key, value in data.items():
 
-                if field in data:
+                if value is None:
+                    continue
 
-                    value = data[field]
+                readable = (
+                    str(key)
+                    .replace("_", " ")
+                    .replace(".", " ")
+                    .title()
+                )
 
-                    readable = (
-                        field
-                        .replace("_", " ")
-                        .title()
-                    )
+                parts.append(
+                    f"{readable}: {value}"
+                )
 
-                    return (
-                        f"{readable}: {value}"
-                    )
+            if parts:
+
+                return " | ".join(parts)
+
+        # ========================================================
+        # LIST
+        # ========================================================
+
+        if isinstance(data, list):
+
+            if len(data) == 0:
+
+                return (
+                    "I could not find analytics data "
+                    "for this question."
+                )
+
+            # -----------------------------------------------
+            # Single result
+            # -----------------------------------------------
+
+            if len(data) == 1:
+
+                row = data[0]
+
+                if isinstance(row, dict):
+
+                    parts = []
+
+                    for key, value in row.items():
+
+                        readable = (
+                            str(key)
+                            .replace("_", " ")
+                            .replace(".", " ")
+                            .title()
+                        )
+
+                        parts.append(
+                            f"{readable}: {value}"
+                        )
+
+                    return " | ".join(parts)
+
+            # -----------------------------------------------
+            # Multiple results
+            # -----------------------------------------------
+
+            if "profit" in text:
+
+                return (
+                    f"I found {len(data)} profit-related "
+                    "analytics records."
+                )
+
+            if "sales" in text or "revenue" in text:
+
+                return (
+                    f"I found {len(data)} sales-related "
+                    "analytics records."
+                )
+
+            if "order" in text:
+
+                return (
+                    f"I found {len(data)} order-related "
+                    "analytics records."
+                )
+
+            return (
+                f"I retrieved {len(data)} analytics "
+                "records successfully."
+            )
 
         return (
             "I retrieved the requested analytics "

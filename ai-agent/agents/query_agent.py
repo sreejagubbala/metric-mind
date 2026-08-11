@@ -1,15 +1,12 @@
 class QueryAgent:
 
-    def classify(
-        self,
-        question: str
-    ) -> str:
+    def classify(self, question: str) -> str:
 
         text = question.lower().strip()
 
-        # ==========================================
-        # SCATTER: Sales vs Profit
-        # ==========================================
+        # ============================================================
+        # SALES VS PROFIT
+        # ============================================================
 
         if any(
             phrase in text
@@ -25,9 +22,9 @@ class QueryAgent:
         ):
             return "sales_vs_profit"
 
-        # ==========================================
-        # SCATTER: Discount vs Profit
-        # ==========================================
+        # ============================================================
+        # DISCOUNT VS PROFIT
+        # ============================================================
 
         if any(
             phrase in text
@@ -38,32 +35,51 @@ class QueryAgent:
                 "discount profit relationship",
                 "relationship between discount and profit",
                 "correlation between discount and profit",
-                "discount profit correlation",
             ]
         ):
             return "discount_vs_profit"
 
-        # ==========================================
-        # SCATTER: Quantity vs Sales
-        # ==========================================
+        # ============================================================
+        # QUANTITY VS SALES
+        # ============================================================
 
         if any(
             phrase in text
             for phrase in [
                 "quantity vs sales",
                 "sales vs quantity",
-                "quantity and sales relationship",
+                "quantity and sales",
                 "quantity sales relationship",
                 "relationship between quantity and sales",
                 "correlation between quantity and sales",
-                "quantity sales correlation",
             ]
         ):
             return "quantity_vs_sales"
 
-        # ==========================================
-        # Monthly Revenue / Time Series
-        # ==========================================
+        # ============================================================
+        # MONTHLY
+        # ============================================================
+        
+        # ============================================================
+        # MONTHLY PROFIT
+        # ============================================================
+
+        if any(
+            phrase in text
+            for phrase in [
+                "monthly profit",
+                "profit by month",
+                "profit per month",
+                "month wise profit",
+                "month-wise profit",
+            ]
+        ):
+            return "monthly_profit"
+
+
+        # ============================================================
+        # MONTHLY REVENUE
+        # ============================================================
 
         if any(
             phrase in text
@@ -76,9 +92,6 @@ class QueryAgent:
                 "sales per month",
                 "month wise revenue",
                 "month-wise revenue",
-                "monthly profit",
-                "profit by month",
-                "profit per month",
                 "monthly orders",
                 "orders by month",
                 "trend",
@@ -87,9 +100,9 @@ class QueryAgent:
         ):
             return "monthly_revenue"
 
-        # ==========================================
-        # Summary
-        # ==========================================
+        # ============================================================
+        # SUMMARY
+        # ============================================================
 
         if any(
             word in text
@@ -103,9 +116,9 @@ class QueryAgent:
         ):
             return "summary"
 
-        # ==========================================
-        # Categories
-        # ==========================================
+        # ============================================================
+        # CATEGORY
+        # ============================================================
 
         if any(
             word in text
@@ -118,9 +131,9 @@ class QueryAgent:
         ):
             return "categories"
 
-        # ==========================================
-        # Regions
-        # ==========================================
+        # ============================================================
+        # REGION
+        # ============================================================
 
         if any(
             word in text
@@ -135,9 +148,9 @@ class QueryAgent:
         ):
             return "regions"
 
-        # ==========================================
-        # Orders
-        # ==========================================
+        # ============================================================
+        # ORDERS
+        # ============================================================
 
         if any(
             word in text
@@ -150,9 +163,9 @@ class QueryAgent:
         ):
             return "orders"
 
-        # ==========================================
-        # Profit
-        # ==========================================
+        # ============================================================
+        # PROFIT
+        # ============================================================
 
         if any(
             word in text
@@ -166,9 +179,9 @@ class QueryAgent:
         ):
             return "profit"
 
-        # ==========================================
-        # Sales
-        # ==========================================
+        # ============================================================
+        # SALES
+        # ============================================================
 
         if any(
             word in text
@@ -181,10 +194,6 @@ class QueryAgent:
             ]
         ):
             return "sales"
-
-        # ==========================================
-        # Default
-        # ==========================================
 
         return "summary"
 

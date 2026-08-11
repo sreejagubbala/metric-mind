@@ -6,87 +6,131 @@ import { useRouter } from "next/navigation";
 export default function LoginForm() {
   const router = useRouter();
 
+  // ==========================================================
+  // STATE
+  // ==========================================================
+
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
 
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
-  async function handleLogin(event: FormEvent<HTMLFormElement>) {
+
+  // ==========================================================
+  // LOGIN
+  // ==========================================================
+
+  async function handleLogin(
+    event: FormEvent<HTMLFormElement>
+  ) {
     event.preventDefault();
 
     setError("");
 
+    // --------------------------------------------------------
+    // Validate inputs
+    // --------------------------------------------------------
+
     if (!email.trim() || !password.trim()) {
-      setError("Please enter your email and password.");
+      setError(
+        "Please enter your email and password."
+      );
       return;
     }
 
     setLoading(true);
 
     try {
+      // ------------------------------------------------------
+      // FastAPI OAuth2PasswordRequestForm
+      //
+      // FastAPI expects:
+      // username
+      // password
+      //
+      // We use the username field to send the email.
+      // ------------------------------------------------------
+
       const formData = new URLSearchParams();
 
-      /*
-       * FastAPI OAuth2PasswordRequestForm expects
-       * the field name "username".
-       *
-       * We are sending the LOGIN EMAIL here.
-       */
-      formData.append("username", email.trim());
-      formData.append("password", password);
+      formData.append(
+        "username",
+        email.trim()
+      );
+
+      formData.append(
+        "password",
+        password
+      );
+
+      // ------------------------------------------------------
+      // Send request to FastAPI
+      // ------------------------------------------------------
 
       const response = await fetch(
         "http://localhost:8000/auth/login",
         {
           method: "POST",
+
           headers: {
             "Content-Type":
               "application/x-www-form-urlencoded",
           },
+
           body: formData.toString(),
         }
       );
 
+      // ------------------------------------------------------
+      // Read response
+      // ------------------------------------------------------
+
       const data = await response.json();
+
+      // ------------------------------------------------------
+      // Handle backend error
+      // ------------------------------------------------------
 
       if (!response.ok) {
         throw new Error(
-          data.detail || "Invalid email or password."
+          data.detail ||
+          "Invalid email or password."
         );
       }
 
-      /*
-       * Store JWT token.
-       */
+      // ------------------------------------------------------
+      // Make sure token exists
+      // ------------------------------------------------------
+
+      if (!data.access_token) {
+        throw new Error(
+          "Login succeeded, but no access token was returned."
+        );
+      }
+
+      // ------------------------------------------------------
+      // Store JWT
+      // ------------------------------------------------------
+
       localStorage.setItem(
         "access_token",
         data.access_token
       );
 
-      /*
-       * IMPORTANT:
-       * Store the email separately from the profile username.
-       *
-       * This prevents the email from being treated as
-       * the user's profile username.
-       */
+      // ------------------------------------------------------
+      // Store login email
+      // ------------------------------------------------------
+
       localStorage.setItem(
         "metricmind_login_email",
         email.trim()
       );
 
-      /*
-       * If the backend returns a separate username,
-       * save it as the profile username.
-       *
-       * Example backend response:
-       * {
-       *   "access_token": "...",
-       *   "token_type": "bearer",
-       *   "username": "venkat"
-       * }
-       */
+      // ------------------------------------------------------
+      // Store username
+      // ------------------------------------------------------
+
       if (data.username) {
         localStorage.setItem(
           "metricmind_profile_username",
@@ -94,22 +138,25 @@ export default function LoginForm() {
         );
       }
 
-      /*
-       * If backend returns profile information,
-       * save it separately.
-       */
-      if (data.profile) {
+      // ------------------------------------------------------
+      // Store complete user profile
+      // ------------------------------------------------------
+
+      if (data.user) {
         localStorage.setItem(
           "metricmind_profile",
-          JSON.stringify(data.profile)
+          JSON.stringify(data.user)
         );
       }
 
-      /*
-       * Go to dashboard.
-       */
+      // ------------------------------------------------------
+      // Go to dashboard
+      // ------------------------------------------------------
+
       router.push("/dashboard");
+
     } catch (err) {
+
       if (err instanceof Error) {
         setError(err.message);
       } else {
@@ -117,26 +164,49 @@ export default function LoginForm() {
           "Something went wrong. Please try again."
         );
       }
+
     } finally {
       setLoading(false);
     }
   }
 
+
+  // ==========================================================
+  // CREATE ACCOUNT
+  // ==========================================================
+
   function handleCreateAccount() {
     router.push("/register");
   }
 
+
+  // ==========================================================
+  // FORGOT PASSWORD
+  // ==========================================================
+
   function handleForgotPassword() {
-    alert("Password reset is not available yet.");
+    alert(
+      "Password reset is not available yet."
+    );
   }
+
+
+  // ==========================================================
+  // UI
+  // ==========================================================
 
   return (
     <div style={styles.page}>
+
       <div style={styles.card}>
 
         {/* Logo */}
+
         <div style={styles.logoContainer}>
-          <div style={styles.logo}>M</div>
+
+          <div style={styles.logo}>
+            M
+          </div>
 
           <h1 style={styles.title}>
             MetricMind
@@ -145,10 +215,14 @@ export default function LoginForm() {
           <p style={styles.subtitle}>
             Agentic Semantic BI Engine
           </p>
+
         </div>
 
+
         {/* Heading */}
+
         <div style={styles.headingContainer}>
+
           <h2 style={styles.heading}>
             Welcome Back
           </h2>
@@ -156,23 +230,30 @@ export default function LoginForm() {
           <p style={styles.description}>
             Sign in to access your analytics dashboard.
           </p>
+
         </div>
 
+
         {/* Error */}
+
         {error && (
           <div style={styles.errorBox}>
             {error}
           </div>
         )}
 
+
         {/* Login Form */}
+
         <form
           onSubmit={handleLogin}
           style={styles.form}
         >
 
-          {/* Login Email */}
+          {/* Email */}
+
           <div style={styles.inputGroup}>
+
             <label
               htmlFor="email"
               style={styles.label}
@@ -192,10 +273,14 @@ export default function LoginForm() {
               disabled={loading}
               autoComplete="email"
             />
+
           </div>
 
+
           {/* Password */}
+
           <div style={styles.inputGroup}>
+
             <label
               htmlFor="password"
               style={styles.label}
@@ -215,10 +300,14 @@ export default function LoginForm() {
               disabled={loading}
               autoComplete="current-password"
             />
+
           </div>
 
+
           {/* Forgot Password */}
+
           <div style={styles.forgotContainer}>
+
             <button
               type="button"
               style={styles.forgotButton}
@@ -226,13 +315,17 @@ export default function LoginForm() {
             >
               Forgot password?
             </button>
+
           </div>
 
+
           {/* Login Button */}
+
           <button
             type="submit"
             style={{
               ...styles.loginButton,
+
               ...(loading
                 ? styles.loginButtonDisabled
                 : {}),
@@ -243,10 +336,14 @@ export default function LoginForm() {
               ? "Signing in..."
               : "Sign In"}
           </button>
+
         </form>
 
+
         {/* Create Account */}
+
         <div style={styles.registerContainer}>
+
           <span style={styles.registerText}>
             Don't have an account?
           </span>
@@ -258,20 +355,31 @@ export default function LoginForm() {
           >
             Create an account
           </button>
+
         </div>
 
+
         {/* Footer */}
+
         <p style={styles.footer}>
           Secure analytics powered by MetricMind
         </p>
+
       </div>
+
     </div>
   );
 }
 
+
+// ============================================================
+// STYLES
+// ============================================================
+
 const styles: {
   [key: string]: React.CSSProperties;
 } = {
+
   page: {
     minHeight: "100vh",
     display: "flex",

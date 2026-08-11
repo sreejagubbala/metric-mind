@@ -1,35 +1,56 @@
 from pathlib import Path
 import os
+
 from dotenv import load_dotenv
 
 load_dotenv()
 
+# ============================================================
+# PROJECT PATH
+# ============================================================
+
 BASE_DIR = Path(__file__).resolve().parent.parent
+
+# ============================================================
+# APPLICATION
+# ============================================================
 
 PROJECT_NAME = "MetricMind"
 VERSION = "1.0.0"
 
+# ============================================================
+# DATABASE
+# ============================================================
+
 DATABASE_URL = os.getenv(
     "DATABASE_URL",
-    "sqlite:///./metricmind.db"
+    "postgresql+psycopg2://postgres:Venkat%402026@localhost:5432/metricmind",
 )
+
+# ============================================================
+# JWT
+# ============================================================
 
 SECRET_KEY = os.getenv(
     "SECRET_KEY",
-    "CHANGE_THIS_SECRET_KEY_IN_PRODUCTION"
+    "metricmind-secret-key-change-in-production",
 )
 
 ALGORITHM = os.getenv(
     "ALGORITHM",
-    "HS256"
+    "HS256",
 )
 
 ACCESS_TOKEN_EXPIRE_MINUTES = int(
     os.getenv(
         "ACCESS_TOKEN_EXPIRE_MINUTES",
-        "60"
+        "60",
     )
 )
+
+# ============================================================
+# DATASET
+# ============================================================
 
 DATASET_PATH = (
     BASE_DIR
@@ -38,12 +59,20 @@ DATASET_PATH = (
     / "global_superstore.csv"
 )
 
+# ============================================================
+# AI AGENT
+# ============================================================
+
 AI_AGENT_URL = os.getenv(
     "AI_AGENT_URL",
-    "http://localhost:8001"
+    "http://localhost:8001",
 )
+
+# ============================================================
+# SEMANTIC LAYER
+# ============================================================
 
 SEMANTIC_LAYER_URL = os.getenv(
     "SEMANTIC_LAYER_URL",
-    "http://localhost:4000"
+    "http://localhost:4000",
 )
