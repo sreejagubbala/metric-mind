@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 
 import ChatHistory, {
   Message,
@@ -8,37 +9,39 @@ import ChatHistory, {
 
 import ChatInput from "../../components/ChatInput";
 
+interface SavedChat {
+  id: number;
+  question: string;
+  answer: string;
+  chartType?: string;
+  chartTitle?: string;
+  chartData?: any[];
+  timestamp: string;
+}
 
 export default function ChatPage() {
-  const [messages, setMessages] =
-    useState<Message[]>([
-      {
-        id: 1,
-        role: "assistant",
-        content:
-          "Hello! I'm MetricMind AI. Ask me anything about your sales, profit, orders, regions, or categories.",
-      },
-    ]);
+  const router = useRouter();
 
-  const [loading, setLoading] =
-    useState(false);
+  const [messages, setMessages] = useState<Message[]>([
+    {
+      id: 1,
+      role: "assistant",
+      content:
+        "Hello! I'm MetricMind AI. Ask me anything about your sales, profit, orders, regions, or categories.",
+    },
+  ]);
 
+  const [loading, setLoading] = useState(false);
 
-  async function handleSend(
-    message: string
-  ) {
-    if (
-      !message.trim() ||
-      loading
-    ) {
+  async function handleSend(message: string) {
+    if (!message.trim() || loading) {
       return;
     }
 
-
     /*
-     * ------------------------------------------------------
+     * ======================================================
      * USER MESSAGE
-     * ------------------------------------------------------
+     * ======================================================
      */
 
     const userMessage: Message = {
@@ -54,59 +57,50 @@ export default function ChatPage() {
 
     setLoading(true);
 
-
     try {
       /*
-       * ----------------------------------------------------
+       * ====================================================
        * GET TOKEN
-       * ----------------------------------------------------
+       * ====================================================
        */
 
       const token =
-        localStorage.getItem(
-          "access_token"
-        );
-
+        localStorage.getItem("access_token");
 
       /*
-       * ----------------------------------------------------
+       * ====================================================
        * CALL BACKEND
-       * ----------------------------------------------------
+       * ====================================================
        */
 
-      const response =
-        await fetch(
-          "http://localhost:8000/ai/ask",
-          {
-            method: "POST",
+      const response = await fetch(
+        "http://localhost:8000/ai/ask",
+        {
+          method: "POST",
 
-            headers: {
-              "Content-Type":
-                "application/json",
+          headers: {
+            "Content-Type": "application/json",
 
-              ...(token
-                ? {
-                    Authorization:
-                      `Bearer ${token}`,
-                  }
-                : {}),
-            },
+            ...(token
+              ? {
+                  Authorization:
+                    `Bearer ${token}`,
+                }
+              : {}),
+          },
 
-            body: JSON.stringify({
-              question: message,
-            }),
-          }
-        );
+          body: JSON.stringify({
+            question: message,
+          }),
+        }
+      );
 
-
-      const data =
-        await response.json();
-
+      const data = await response.json();
 
       /*
-       * ----------------------------------------------------
+       * ====================================================
        * ERROR
-       * ----------------------------------------------------
+       * ====================================================
        */
 
       if (!response.ok) {
@@ -116,62 +110,129 @@ export default function ChatPage() {
         );
       }
 
-
       /*
-       * ----------------------------------------------------
+       * ====================================================
        * AI RESPONSE
-       * ----------------------------------------------------
+       * ====================================================
        */
+
+      const chartType =
+        data.chart_type ||
+        data.visualization ||
+        "none";
+
+      const chartTitle =
+        data.chart_title ||
+        createChartTitle(
+          message,
+          chartType
+        );
+
+      const chartData =
+        Array.isArray(data.data)
+          ? data.data
+          : [];
+
+      const answer =
+        data.answer ||
+        "No answer returned.";
 
       const assistantMessage: Message = {
         id: Date.now() + 1,
 
         role: "assistant",
 
-        content:
-          data.answer ||
-          "No answer returned.",
+        content: answer,
 
         /*
-         * Backend returns chart_type.
+         * Keep chart functionality.
          */
-        chartType:
-          data.chart_type ||
-          data.visualization ||
-          "none",
+        chartType: chartType,
 
-        /*
-         * Create title on frontend.
-         */
-        chartTitle:
-          data.chart_title ||
-          createChartTitle(
-            message,
-            data.chart_type
-          ),
+        chartTitle: chartTitle,
 
-        /*
-         * Backend returns chart data.
-         */
-        chartData:
-          Array.isArray(data.data)
-            ? data.data
-            : [],
+        chartData: chartData,
       };
-
 
       setMessages((previous) => [
         ...previous,
         assistantMessage,
       ]);
 
-    } catch (error) {
+      /*
+       * ====================================================
+       * SAVE CHAT HISTORY
+       * ====================================================
+       *
+       * The actual question asked by the user is saved.
+       */
 
+      const savedChat: SavedChat = {
+        id: Date.now(),
+
+        question: message,
+
+        answer: answer,
+
+        chartType: chartType,
+
+        chartTitle: chartTitle,
+
+        chartData: chartData,
+
+        timestamp:
+          new Date().toISOString(),
+      };
+
+      /*
+       * Get existing history.
+       */
+
+      const existingHistory =
+        localStorage.getItem(
+          "metricmind_chat_history"
+        );
+
+      let history: SavedChat[] = [];
+
+      if (existingHistory) {
+        try {
+          const parsed =
+            JSON.parse(existingHistory);
+
+          if (Array.isArray(parsed)) {
+            history = parsed;
+          }
+        } catch {
+          history = [];
+        }
+      }
+
+      /*
+       * Add newest question at the beginning.
+       */
+
+      history.unshift(savedChat);
+
+      /*
+       * Keep latest 50 conversations.
+       */
+
+      history = history.slice(0, 50);
+
+      /*
+       * Save history.
+       */
+
+      localStorage.setItem(
+        "metricmind_chat_history",
+        JSON.stringify(history)
+      );
+    } catch (error) {
       console.error(
         "Chat error:",
         error
       );
-
 
       const errorMessage: Message = {
         id: Date.now() + 1,
@@ -184,25 +245,22 @@ export default function ChatPage() {
             : "Sorry, something went wrong.",
       };
 
-
       setMessages((previous) => [
         ...previous,
         errorMessage,
       ]);
-
     } finally {
       setLoading(false);
     }
   }
 
-
   return (
     <main style={styles.page}>
       <div style={styles.container}>
 
-        {/* Header */}
-        <header style={styles.header}>
+        {/* HEADER */}
 
+        <header style={styles.header}>
           <div>
             <h1 style={styles.title}>
               MetricMind AI
@@ -213,24 +271,32 @@ export default function ChatPage() {
             </p>
           </div>
 
+          <div style={styles.headerButtons}>
+            <button
+              type="button"
+              style={styles.historyButton}
+              onClick={() => {
+                router.push("/chat-history");
+              }}
+            >
+              Chat History
+            </button>
 
-          <button
-            type="button"
-            style={styles.dashboardButton}
-            onClick={() => {
-              window.location.href =
-                "/dashboard";
-            }}
-          >
-            Dashboard
-          </button>
-
+            <button
+              type="button"
+              style={styles.dashboardButton}
+              onClick={() => {
+                router.push("/dashboard");
+              }}
+            >
+              Dashboard
+            </button>
+          </div>
         </header>
 
+        {/* CHAT */}
 
-        {/* Chat */}
         <section style={styles.chatCard}>
-
           <ChatHistory
             messages={messages}
             loading={loading}
@@ -240,14 +306,11 @@ export default function ChatPage() {
             onSend={handleSend}
             disabled={loading}
           />
-
         </section>
-
       </div>
     </main>
   );
 }
-
 
 /*
  * ==========================================================
@@ -262,83 +325,57 @@ function createChartTitle(
   const text =
     question.toLowerCase().trim();
 
-
   if (
-    text.includes(
-      "sales by region"
-    )
+    text.includes("sales by region")
   ) {
     return "Sales by Region";
   }
 
-
   if (
-    text.includes(
-      "profit by region"
-    )
+    text.includes("profit by region")
   ) {
     return "Profit by Region";
   }
 
-
   if (
-    text.includes(
-      "orders by region"
-    )
+    text.includes("orders by region")
   ) {
     return "Orders by Region";
   }
 
-
   if (
-    text.includes(
-      "categories"
-    )
+    text.includes("sales by category") ||
+    text.includes("categories")
   ) {
     return "Sales by Category";
   }
 
-
   if (
-    text.includes(
-      "orders by category"
-    )
+    text.includes("orders by category")
   ) {
     return "Orders by Category";
   }
 
-
   if (
-    text.includes(
-      "monthly revenue"
-    )
+    text.includes("monthly revenue")
   ) {
     return "Monthly Revenue";
   }
 
-
   if (
-    text.includes(
-      "monthly sales"
-    )
+    text.includes("monthly sales")
   ) {
     return "Monthly Sales";
   }
 
-
   if (
-    text.includes(
-      "sales distribution"
-    )
+    text.includes("sales distribution")
   ) {
     return "Sales Distribution";
   }
 
-
   if (
-    text.includes(
-      "sales vs profit"
-    ) ||
+    text.includes("sales vs profit") ||
     text.includes(
       "correlation between sales and profit"
     )
@@ -346,48 +383,36 @@ function createChartTitle(
     return "Sales vs Profit";
   }
 
-
   if (
-    text.includes(
-      "discount vs profit"
-    )
+    text.includes("discount vs profit")
   ) {
     return "Discount vs Profit";
   }
 
-
   if (
-    text.includes(
-      "quantity vs sales"
-    )
+    text.includes("quantity vs sales")
   ) {
     return "Quantity vs Sales";
   }
-
 
   if (chartType === "line") {
     return "Trend";
   }
 
-
   if (chartType === "pie") {
     return "Distribution";
   }
-
 
   if (chartType === "scatter") {
     return "Relationship";
   }
 
-
   if (chartType === "bar") {
     return "Analytics";
   }
 
-
   return "";
 }
-
 
 /*
  * ==========================================================
@@ -398,31 +423,27 @@ function createChartTitle(
 const styles: {
   [key: string]: React.CSSProperties;
 } = {
-
   page: {
     minHeight: "100vh",
-    background: "#f4f7fb",
+    background: "#ffffff",
     padding: "30px 20px",
     fontFamily:
       "Arial, Helvetica, sans-serif",
     boxSizing: "border-box",
   },
 
-
   container: {
     maxWidth: "1000px",
     margin: "0 auto",
   },
 
-
   header: {
     display: "flex",
-    justifyContent:
-      "space-between",
+    justifyContent: "space-between",
     alignItems: "center",
     marginBottom: "20px",
+    gap: "20px",
   },
-
 
   title: {
     margin: "0",
@@ -431,13 +452,27 @@ const styles: {
     color: "#172033",
   },
 
-
   subtitle: {
     margin: "6px 0 0",
     color: "#718096",
     fontSize: "14px",
   },
 
+  headerButtons: {
+    display: "flex",
+    gap: "10px",
+  },
+
+  historyButton: {
+    border: "1px solid #d1d5db",
+    background: "#ffffff",
+    color: "#172033",
+    padding: "11px 18px",
+    borderRadius: "8px",
+    fontSize: "14px",
+    fontWeight: "600",
+    cursor: "pointer",
+  },
 
   dashboardButton: {
     border: "none",
@@ -450,7 +485,6 @@ const styles: {
     cursor: "pointer",
   },
 
-
   chatCard: {
     background: "#ffffff",
     border:
@@ -458,8 +492,7 @@ const styles: {
     borderRadius: "14px",
     minHeight: "650px",
     display: "flex",
-    flexDirection:
-      "column",
+    flexDirection: "column",
     overflow: "hidden",
     boxShadow:
       "0 8px 25px rgba(0, 0, 0, 0.06)",

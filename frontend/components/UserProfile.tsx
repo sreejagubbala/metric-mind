@@ -22,43 +22,93 @@ export default function UserProfile() {
   const [error, setError] = useState("");
 
   useEffect(() => {
-    const savedProfile = localStorage.getItem("metricmind_profile");
+    // Get the email used during login
+    const loginEmail =
+      localStorage.getItem("metricmind_login_email") || "";
+
+    // Email should always come from login
+    setEmail(loginEmail);
+
+    // Load saved profile
+    const savedProfile =
+      localStorage.getItem("metricmind_profile");
 
     if (savedProfile) {
       try {
-        const profile: ProfileData = JSON.parse(savedProfile);
+        const profile: ProfileData =
+          JSON.parse(savedProfile);
 
-        setUsername(profile.username || "");
+        /*
+         * Important:
+         * If the old username is the same as the login email,
+         * don't use it as the profile username.
+         */
+        if (
+          profile.username &&
+          profile.username !== loginEmail
+        ) {
+          setUsername(profile.username);
+        } else {
+          setUsername("");
+        }
+
         setName(profile.name || "");
-        setEmail(profile.email || "");
         setPhone(profile.phone || "");
       } catch (error) {
-        console.error("Failed to load profile:", error);
+        console.error(
+          "Failed to load profile:",
+          error
+        );
       }
     }
   }, []);
 
-  function handleSave(event: React.FormEvent) {
+  function handleSave(
+    event: React.FormEvent<HTMLFormElement>
+  ) {
     event.preventDefault();
 
     setMessage("");
     setError("");
 
-    if (newPassword && newPassword !== confirmPassword) {
+    if (!username.trim()) {
+      setError("Please enter a username.");
+      return;
+    }
+
+    if (!name.trim()) {
+      setError("Please enter your full name.");
+      return;
+    }
+
+    if (!email.trim()) {
+      setError("Login email was not found.");
+      return;
+    }
+
+    if (
+      newPassword &&
+      newPassword !== confirmPassword
+    ) {
       setError("Passwords do not match.");
       return;
     }
 
-    if (newPassword && newPassword.length < 6) {
-      setError("Password must contain at least 6 characters.");
+    if (
+      newPassword &&
+      newPassword.length < 6
+    ) {
+      setError(
+        "Password must contain at least 6 characters."
+      );
       return;
     }
 
     const profile: ProfileData = {
-      username,
-      name,
-      email,
-      phone,
+      username: username.trim(),
+      name: name.trim(),
+      email: email,
+      phone: phone.trim(),
     };
 
     localStorage.setItem(
@@ -68,15 +118,15 @@ export default function UserProfile() {
 
     /*
      * Do not store the actual password in localStorage.
-     *
-     * When your FastAPI change-password API is ready,
-     * send newPassword to the backend instead.
+     * Password changes should be handled by the backend.
      */
 
     setNewPassword("");
     setConfirmPassword("");
 
-    setMessage("Profile saved successfully.");
+    setMessage(
+      "Profile saved successfully."
+    );
 
     setTimeout(() => {
       setMessage("");
@@ -84,19 +134,21 @@ export default function UserProfile() {
   }
 
   return (
-    <div
-      style={{
-        maxWidth: "850px",
-        margin: "0 auto",
-      }}
-    >
+    <div style={styles.container}>
+
       {/* PROFILE CARD */}
+
       <div style={styles.card}>
+
         {/* HEADER */}
+
         <div style={styles.header}>
+
           <div style={styles.avatar}>
-            {name
-              ? name.charAt(0).toUpperCase()
+            {username
+              ? username
+                  .charAt(0)
+                  .toUpperCase()
               : "U"}
           </div>
 
@@ -109,11 +161,15 @@ export default function UserProfile() {
               Manage your personal information
             </p>
           </div>
+
         </div>
 
         <form onSubmit={handleSave}>
+
           {/* USERNAME */}
+
           <div style={styles.formGroup}>
+
             <label style={styles.label}>
               Username
             </label>
@@ -124,14 +180,22 @@ export default function UserProfile() {
               onChange={(e) =>
                 setUsername(e.target.value)
               }
-              placeholder="Enter username"
+              placeholder="Enter your username"
               style={styles.input}
               required
             />
+
+            <p style={styles.helpText}>
+              This is your profile username,
+              not your login email.
+            </p>
+
           </div>
 
-          {/* NAME */}
+          {/* FULL NAME */}
+
           <div style={styles.formGroup}>
+
             <label style={styles.label}>
               Full Name
             </label>
@@ -146,28 +210,38 @@ export default function UserProfile() {
               style={styles.input}
               required
             />
+
           </div>
 
           {/* EMAIL */}
+
           <div style={styles.formGroup}>
+
             <label style={styles.label}>
-              Email Address
+              Login Email
             </label>
 
             <input
               type="email"
               value={email}
-              onChange={(e) =>
-                setEmail(e.target.value)
-              }
-              placeholder="Enter your email"
-              style={styles.input}
-              required
+              readOnly
+              style={{
+                ...styles.input,
+                ...styles.readOnlyInput,
+              }}
             />
+
+            <p style={styles.helpText}>
+              This email comes from your login
+              account and cannot be changed here.
+            </p>
+
           </div>
 
           {/* PHONE */}
+
           <div style={styles.formGroup}>
+
             <label style={styles.label}>
               Phone Number
             </label>
@@ -181,21 +255,26 @@ export default function UserProfile() {
               placeholder="Enter your phone number"
               style={styles.input}
             />
+
           </div>
 
-          {/* PASSWORD SECTION */}
+          {/* PASSWORD */}
+
           <div style={styles.passwordSection}>
+
             <h3 style={styles.sectionTitle}>
               Change Password
             </h3>
 
             <p style={styles.sectionDescription}>
-              Enter a new password only if you want
-              to change your current password.
+              Enter a new password only if you
+              want to change your current password.
             </p>
 
             {/* NEW PASSWORD */}
+
             <div style={styles.formGroup}>
+
               <label style={styles.label}>
                 New Password
               </label>
@@ -208,11 +287,15 @@ export default function UserProfile() {
                 }
                 placeholder="Enter new password"
                 style={styles.input}
+                autoComplete="new-password"
               />
+
             </div>
 
             {/* CONFIRM PASSWORD */}
+
             <div style={styles.formGroup}>
+
               <label style={styles.label}>
                 Confirm New Password
               </label>
@@ -221,20 +304,26 @@ export default function UserProfile() {
                 type="password"
                 value={confirmPassword}
                 onChange={(e) =>
-                  setConfirmPassword(e.target.value)
+                  setConfirmPassword(
+                    e.target.value
+                  )
                 }
                 placeholder="Confirm new password"
                 style={styles.input}
+                autoComplete="new-password"
               />
+
             </div>
 
             <p style={styles.securityText}>
-              Your current password is not displayed
-              for security reasons.
+              Your current password is not
+              displayed for security reasons.
             </p>
+
           </div>
 
           {/* ERROR */}
+
           {error && (
             <div style={styles.errorMessage}>
               ✕ {error}
@@ -242,6 +331,7 @@ export default function UserProfile() {
           )}
 
           {/* SUCCESS */}
+
           {message && (
             <div style={styles.successMessage}>
               ✓ {message}
@@ -249,17 +339,22 @@ export default function UserProfile() {
           )}
 
           {/* SAVE */}
+
           <button
             type="submit"
             style={styles.saveButton}
           >
             Save Profile
           </button>
+
         </form>
+
       </div>
 
       {/* ACCOUNT SUMMARY */}
+
       <div style={styles.summaryCard}>
+
         <h3 style={styles.summaryTitle}>
           Account Information
         </h3>
@@ -286,7 +381,7 @@ export default function UserProfile() {
 
         <div style={styles.summaryRow}>
           <span style={styles.summaryLabel}>
-            Email
+            Login Email
           </span>
 
           <span style={styles.summaryValue}>
@@ -304,7 +399,12 @@ export default function UserProfile() {
           </span>
         </div>
 
-        <div style={styles.summaryRow}>
+        <div
+          style={{
+            ...styles.summaryRow,
+            borderBottom: "none",
+          }}
+        >
           <span style={styles.summaryLabel}>
             Password
           </span>
@@ -313,7 +413,9 @@ export default function UserProfile() {
             ••••••••
           </span>
         </div>
+
       </div>
+
     </div>
   );
 }
@@ -321,6 +423,11 @@ export default function UserProfile() {
 const styles: {
   [key: string]: React.CSSProperties;
 } = {
+  container: {
+    maxWidth: "850px",
+    margin: "0 auto",
+  },
+
   card: {
     background: "#ffffff",
     borderRadius: "14px",
@@ -382,6 +489,17 @@ const styles: {
     background: "#ffffff",
     boxSizing: "border-box",
     outline: "none",
+  },
+
+  readOnlyInput: {
+    background: "#eaf1ff",
+    cursor: "not-allowed",
+  },
+
+  helpText: {
+    margin: "7px 0 0",
+    color: "#64748b",
+    fontSize: "13px",
   },
 
   passwordSection: {

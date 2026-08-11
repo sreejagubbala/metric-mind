@@ -38,8 +38,7 @@ export default function DashboardPage() {
       setLoading(true);
 
       /*
-       * If your backend summary API is available,
-       * you can connect it here.
+       * Connect your backend summary API here later.
        *
        * Example:
        *
@@ -75,72 +74,30 @@ export default function DashboardPage() {
   return (
     <DashboardLayout title="MetricMind Dashboard">
       {/* DASHBOARD INTRO */}
-      <div
-        style={{
-          display: "flex",
-          justifyContent: "space-between",
-          alignItems: "center",
-          marginBottom: "25px",
-          gap: "20px",
-        }}
-      >
+      <div style={styles.intro}>
         <div>
-          <h2
-            style={{
-              margin: 0,
-              fontSize: "34px",
-              color: "#172033",
-              fontWeight: 700,
-            }}
-          >
+          <h2 style={styles.heading}>
             Business Dashboard
           </h2>
 
-          <p
-            style={{
-              margin: "8px 0 0",
-              color: "#64748b",
-              fontSize: "17px",
-            }}
-          >
+          <p style={styles.subtitle}>
             Welcome back! Here's your business overview.
           </p>
         </div>
 
-        <div
-          style={{
-            display: "flex",
-            gap: "12px",
-          }}
-        >
+        <div style={styles.actionButtons}>
           <button
             type="button"
             onClick={loadDashboard}
-            style={{
-              padding: "12px 20px",
-              border: "1px solid #d1d5db",
-              borderRadius: "8px",
-              background: "#ffffff",
-              color: "#172033",
-              fontWeight: 600,
-              cursor: "pointer",
-            }}
+            style={styles.refreshButton}
           >
             ↻ {loading ? "Refreshing..." : "Refresh"}
           </button>
 
           <button
             type="button"
-            onClick={() => router.push("/reports")}
-            style={{
-              padding: "12px 22px",
-              border: "none",
-              borderRadius: "8px",
-              background: "#2563eb",
-              color: "#ffffff",
-              fontWeight: 600,
-              cursor: "pointer",
-            }}
+            onClick={() => router.push("/analytics")}
+            style={styles.analyticsButton}
           >
             View Analytics →
           </button>
@@ -148,18 +105,13 @@ export default function DashboardPage() {
       </div>
 
       {/* KPI CARDS */}
-      <div
-        style={{
-          display: "grid",
-          gridTemplateColumns: "repeat(5, minmax(0, 1fr))",
-          gap: "20px",
-          marginBottom: "30px",
-        }}
-      >
+      <div style={styles.kpiGrid}>
         {/* SALES */}
         <div style={styles.kpiCard}>
           <div style={styles.kpiTop}>
-            <span style={styles.kpiLabel}>Total Sales</span>
+            <span style={styles.kpiLabel}>
+              Total Sales
+            </span>
 
             <span
               style={{
@@ -176,13 +128,17 @@ export default function DashboardPage() {
             {formatCurrency(data.totalSales)}
           </div>
 
-          <div style={styles.kpiDescription}>Overall sales</div>
+          <div style={styles.kpiDescription}>
+            Overall sales
+          </div>
         </div>
 
         {/* PROFIT */}
         <div style={styles.kpiCard}>
           <div style={styles.kpiTop}>
-            <span style={styles.kpiLabel}>Total Profit</span>
+            <span style={styles.kpiLabel}>
+              Total Profit
+            </span>
 
             <span
               style={{
@@ -199,13 +155,17 @@ export default function DashboardPage() {
             {formatCurrency(data.totalProfit)}
           </div>
 
-          <div style={styles.kpiDescription}>Overall profit</div>
+          <div style={styles.kpiDescription}>
+            Overall profit
+          </div>
         </div>
 
         {/* ORDERS */}
         <div style={styles.kpiCard}>
           <div style={styles.kpiTop}>
-            <span style={styles.kpiLabel}>Total Orders</span>
+            <span style={styles.kpiLabel}>
+              Total Orders
+            </span>
 
             <span
               style={{
@@ -222,13 +182,17 @@ export default function DashboardPage() {
             {data.totalOrders.toLocaleString("en-IN")}
           </div>
 
-          <div style={styles.kpiDescription}>Total orders</div>
+          <div style={styles.kpiDescription}>
+            Total orders
+          </div>
         </div>
 
         {/* QUANTITY */}
         <div style={styles.kpiCard}>
           <div style={styles.kpiTop}>
-            <span style={styles.kpiLabel}>Total Quantity</span>
+            <span style={styles.kpiLabel}>
+              Total Quantity
+            </span>
 
             <span
               style={{
@@ -245,13 +209,17 @@ export default function DashboardPage() {
             {data.totalQuantity.toLocaleString("en-IN")}
           </div>
 
-          <div style={styles.kpiDescription}>Items sold</div>
+          <div style={styles.kpiDescription}>
+            Items sold
+          </div>
         </div>
 
         {/* PROFIT MARGIN */}
         <div style={styles.kpiCard}>
           <div style={styles.kpiTop}>
-            <span style={styles.kpiLabel}>Profit Margin</span>
+            <span style={styles.kpiLabel}>
+              Profit Margin
+            </span>
 
             <span
               style={{
@@ -268,47 +236,34 @@ export default function DashboardPage() {
             {data.profitMargin.toFixed(2)}%
           </div>
 
-          <div style={styles.kpiDescription}>Profit / Sales</div>
+          <div style={styles.kpiDescription}>
+            Profit / Sales
+          </div>
         </div>
       </div>
 
       {/* QUICK ACCESS */}
       <div style={styles.sectionCard}>
-        <h2
-          style={{
-            margin: 0,
-            fontSize: "23px",
-            color: "#172033",
-          }}
-        >
+        <h2 style={styles.sectionTitle}>
           Quick Access
         </h2>
 
-        <p
-          style={{
-            margin: "6px 0 22px",
-            color: "#64748b",
-          }}
-        >
+        <p style={styles.sectionDescription}>
           Explore your business data and analytics.
         </p>
 
-        <div
-          style={{
-            display: "grid",
-            gridTemplateColumns: "repeat(3, 1fr)",
-            gap: "18px",
-          }}
-        >
+        <div style={styles.quickGrid}>
           {/* CHAT */}
           <button
             type="button"
             onClick={() => router.push("/chat")}
             style={styles.quickCard}
           >
-            <span style={styles.quickIcon}>💬</span>
+            <span style={styles.quickIcon}>
+              💬
+            </span>
 
-            <span style={{ flex: 1, textAlign: "left" }}>
+            <span style={styles.quickContent}>
               <strong style={styles.quickTitle}>
                 Ask MetricMind AI
               </strong>
@@ -318,18 +273,22 @@ export default function DashboardPage() {
               </span>
             </span>
 
-            <span style={styles.arrow}>→</span>
+            <span style={styles.arrow}>
+              →
+            </span>
           </button>
 
-          {/* REPORTS */}
+          {/* ANALYTICS */}
           <button
             type="button"
-            onClick={() => router.push("/reports")}
+            onClick={() => router.push("/analytics")}
             style={styles.quickCard}
           >
-            <span style={styles.quickIcon}>📈</span>
+            <span style={styles.quickIcon}>
+              📈
+            </span>
 
-            <span style={{ flex: 1, textAlign: "left" }}>
+            <span style={styles.quickContent}>
               <strong style={styles.quickTitle}>
                 View Analytics
               </strong>
@@ -339,68 +298,49 @@ export default function DashboardPage() {
               </span>
             </span>
 
-            <span style={styles.arrow}>→</span>
+            <span style={styles.arrow}>
+              →
+            </span>
           </button>
 
-          {/* CHAT HISTORY */}
+          {/* REPORTS */}
           <button
             type="button"
-            onClick={() => router.push("/chat-history")}
+            onClick={() => router.push("/reports")}
             style={styles.quickCard}
           >
-            <span style={styles.quickIcon}>🕘</span>
+            <span style={styles.quickIcon}>
+              📋
+            </span>
 
-            <span style={{ flex: 1, textAlign: "left" }}>
+            <span style={styles.quickContent}>
               <strong style={styles.quickTitle}>
-                Chat History
+                View Reports
               </strong>
 
               <span style={styles.quickDescription}>
-                View your previous AI conversations.
+                Generate and export business reports.
               </span>
             </span>
 
-            <span style={styles.arrow}>→</span>
+            <span style={styles.arrow}>
+              →
+            </span>
           </button>
         </div>
       </div>
 
       {/* SYSTEM STATUS */}
       <div style={styles.statusCard}>
-        <div
-          style={{
-            display: "flex",
-            alignItems: "center",
-            gap: "14px",
-          }}
-        >
-          <span
-            style={{
-              width: "12px",
-              height: "12px",
-              borderRadius: "50%",
-              background: "#22c55e",
-              display: "inline-block",
-            }}
-          />
+        <div style={styles.statusLeft}>
+          <span style={styles.statusDot} />
 
           <div>
-            <h3
-              style={{
-                margin: 0,
-                fontSize: "18px",
-                color: "#172033",
-              }}
-            >
+            <h3 style={styles.statusTitle}>
               MetricMind AI
             </h3>
 
-            <p
-              style={{
-                margin: "4px 0 0",
-                color: "#64748b",
-              }}
-            >
+            <p style={styles.statusText}>
               Your analytics system is ready.
             </p>
           </div>
@@ -409,15 +349,7 @@ export default function DashboardPage() {
         <button
           type="button"
           onClick={() => router.push("/chat")}
-          style={{
-            padding: "12px 22px",
-            border: "none",
-            borderRadius: "8px",
-            background: "#2563eb",
-            color: "#ffffff",
-            fontWeight: 600,
-            cursor: "pointer",
-          }}
+          style={styles.startButton}
         >
           Start a conversation
         </button>
@@ -426,9 +358,66 @@ export default function DashboardPage() {
   );
 }
 
+/* =========================
+   STYLES
+========================= */
+
 const styles: {
   [key: string]: React.CSSProperties;
 } = {
+  intro: {
+    display: "flex",
+    justifyContent: "space-between",
+    alignItems: "center",
+    marginBottom: "25px",
+    gap: "20px",
+  },
+
+  heading: {
+    margin: 0,
+    fontSize: "34px",
+    color: "#172033",
+    fontWeight: 700,
+  },
+
+  subtitle: {
+    margin: "8px 0 0",
+    color: "#64748b",
+    fontSize: "17px",
+  },
+
+  actionButtons: {
+    display: "flex",
+    gap: "12px",
+  },
+
+  refreshButton: {
+    padding: "12px 20px",
+    border: "1px solid #d1d5db",
+    borderRadius: "8px",
+    background: "#ffffff",
+    color: "#172033",
+    fontWeight: 600,
+    cursor: "pointer",
+  },
+
+  analyticsButton: {
+    padding: "12px 22px",
+    border: "none",
+    borderRadius: "8px",
+    background: "#2563eb",
+    color: "#ffffff",
+    fontWeight: 600,
+    cursor: "pointer",
+  },
+
+  kpiGrid: {
+    display: "grid",
+    gridTemplateColumns: "repeat(5, minmax(0, 1fr))",
+    gap: "20px",
+    marginBottom: "30px",
+  },
+
   kpiCard: {
     background: "#ffffff",
     border: "1px solid #e5e7eb",
@@ -481,6 +470,23 @@ const styles: {
     marginBottom: "25px",
   },
 
+  sectionTitle: {
+    margin: 0,
+    fontSize: "23px",
+    color: "#172033",
+  },
+
+  sectionDescription: {
+    margin: "6px 0 22px",
+    color: "#64748b",
+  },
+
+  quickGrid: {
+    display: "grid",
+    gridTemplateColumns: "repeat(3, 1fr)",
+    gap: "18px",
+  },
+
   quickCard: {
     display: "flex",
     alignItems: "center",
@@ -491,6 +497,7 @@ const styles: {
     border: "1px solid #e2e8f0",
     borderRadius: "10px",
     cursor: "pointer",
+    textAlign: "left",
   },
 
   quickIcon: {
@@ -502,6 +509,12 @@ const styles: {
     alignItems: "center",
     justifyContent: "center",
     fontSize: "22px",
+    flexShrink: 0,
+  },
+
+  quickContent: {
+    flex: 1,
+    textAlign: "left",
   },
 
   quickTitle: {
@@ -531,5 +544,40 @@ const styles: {
     display: "flex",
     alignItems: "center",
     justifyContent: "space-between",
+  },
+
+  statusLeft: {
+    display: "flex",
+    alignItems: "center",
+    gap: "14px",
+  },
+
+  statusDot: {
+    width: "12px",
+    height: "12px",
+    borderRadius: "50%",
+    background: "#22c55e",
+    display: "inline-block",
+  },
+
+  statusTitle: {
+    margin: 0,
+    fontSize: "18px",
+    color: "#172033",
+  },
+
+  statusText: {
+    margin: "4px 0 0",
+    color: "#64748b",
+  },
+
+  startButton: {
+    padding: "12px 22px",
+    border: "none",
+    borderRadius: "8px",
+    background: "#2563eb",
+    color: "#ffffff",
+    fontWeight: 600,
+    cursor: "pointer",
   },
 };

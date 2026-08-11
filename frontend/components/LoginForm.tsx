@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 export default function LoginForm() {
   const router = useRouter();
 
-  const [username, setUsername] = useState("");
+  const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
 
   const [loading, setLoading] = useState(false);
@@ -17,8 +17,8 @@ export default function LoginForm() {
 
     setError("");
 
-    if (!username.trim() || !password.trim()) {
-      setError("Please enter username and password.");
+    if (!email.trim() || !password.trim()) {
+      setError("Please enter your email and password.");
       return;
     }
 
@@ -27,33 +27,95 @@ export default function LoginForm() {
     try {
       const formData = new URLSearchParams();
 
-      formData.append("username", username);
+      /*
+       * FastAPI OAuth2PasswordRequestForm expects
+       * the field name "username".
+       *
+       * We are sending the LOGIN EMAIL here.
+       */
+      formData.append("username", email.trim());
       formData.append("password", password);
 
-      const response = await fetch("http://localhost:8000/auth/login", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/x-www-form-urlencoded",
-        },
-        body: formData.toString(),
-      });
+      const response = await fetch(
+        "http://localhost:8000/auth/login",
+        {
+          method: "POST",
+          headers: {
+            "Content-Type":
+              "application/x-www-form-urlencoded",
+          },
+          body: formData.toString(),
+        }
+      );
 
       const data = await response.json();
 
       if (!response.ok) {
-        throw new Error(data.detail || "Invalid username or password.");
+        throw new Error(
+          data.detail || "Invalid email or password."
+        );
       }
 
-      // Store JWT token
-      localStorage.setItem("access_token", data.access_token);
+      /*
+       * Store JWT token.
+       */
+      localStorage.setItem(
+        "access_token",
+        data.access_token
+      );
 
-      // Go to dashboard
+      /*
+       * IMPORTANT:
+       * Store the email separately from the profile username.
+       *
+       * This prevents the email from being treated as
+       * the user's profile username.
+       */
+      localStorage.setItem(
+        "metricmind_login_email",
+        email.trim()
+      );
+
+      /*
+       * If the backend returns a separate username,
+       * save it as the profile username.
+       *
+       * Example backend response:
+       * {
+       *   "access_token": "...",
+       *   "token_type": "bearer",
+       *   "username": "venkat"
+       * }
+       */
+      if (data.username) {
+        localStorage.setItem(
+          "metricmind_profile_username",
+          data.username
+        );
+      }
+
+      /*
+       * If backend returns profile information,
+       * save it separately.
+       */
+      if (data.profile) {
+        localStorage.setItem(
+          "metricmind_profile",
+          JSON.stringify(data.profile)
+        );
+      }
+
+      /*
+       * Go to dashboard.
+       */
       router.push("/dashboard");
     } catch (err) {
       if (err instanceof Error) {
         setError(err.message);
       } else {
-        setError("Something went wrong. Please try again.");
+        setError(
+          "Something went wrong. Please try again."
+        );
       }
     } finally {
       setLoading(false);
@@ -64,6 +126,10 @@ export default function LoginForm() {
     router.push("/register");
   }
 
+  function handleForgotPassword() {
+    alert("Password reset is not available yet.");
+  }
+
   return (
     <div style={styles.page}>
       <div style={styles.card}>
@@ -72,7 +138,9 @@ export default function LoginForm() {
         <div style={styles.logoContainer}>
           <div style={styles.logo}>M</div>
 
-          <h1 style={styles.title}>MetricMind</h1>
+          <h1 style={styles.title}>
+            MetricMind
+          </h1>
 
           <p style={styles.subtitle}>
             Agentic Semantic BI Engine
@@ -81,7 +149,9 @@ export default function LoginForm() {
 
         {/* Heading */}
         <div style={styles.headingContainer}>
-          <h2 style={styles.heading}>Welcome Back</h2>
+          <h2 style={styles.heading}>
+            Welcome Back
+          </h2>
 
           <p style={styles.description}>
             Sign in to access your analytics dashboard.
@@ -96,29 +166,40 @@ export default function LoginForm() {
         )}
 
         {/* Login Form */}
-        <form onSubmit={handleLogin} style={styles.form}>
+        <form
+          onSubmit={handleLogin}
+          style={styles.form}
+        >
 
-          {/* Username */}
+          {/* Login Email */}
           <div style={styles.inputGroup}>
-            <label htmlFor="username" style={styles.label}>
-              Username
+            <label
+              htmlFor="email"
+              style={styles.label}
+            >
+              Email Address
             </label>
 
             <input
-              id="username"
-              type="text"
-              placeholder="Enter your username"
-              value={username}
-              onChange={(e) => setUsername(e.target.value)}
+              id="email"
+              type="email"
+              placeholder="Enter your email"
+              value={email}
+              onChange={(e) =>
+                setEmail(e.target.value)
+              }
               style={styles.input}
               disabled={loading}
-              autoComplete="username"
+              autoComplete="email"
             />
           </div>
 
           {/* Password */}
           <div style={styles.inputGroup}>
-            <label htmlFor="password" style={styles.label}>
+            <label
+              htmlFor="password"
+              style={styles.label}
+            >
               Password
             </label>
 
@@ -127,7 +208,9 @@ export default function LoginForm() {
               type="password"
               placeholder="Enter your password"
               value={password}
-              onChange={(e) => setPassword(e.target.value)}
+              onChange={(e) =>
+                setPassword(e.target.value)
+              }
               style={styles.input}
               disabled={loading}
               autoComplete="current-password"
@@ -139,9 +222,7 @@ export default function LoginForm() {
             <button
               type="button"
               style={styles.forgotButton}
-              onClick={() =>
-                alert("Password reset is not available yet.")
-              }
+              onClick={handleForgotPassword}
             >
               Forgot password?
             </button>
@@ -152,11 +233,15 @@ export default function LoginForm() {
             type="submit"
             style={{
               ...styles.loginButton,
-              ...(loading ? styles.loginButtonDisabled : {}),
+              ...(loading
+                ? styles.loginButtonDisabled
+                : {}),
             }}
             disabled={loading}
           >
-            {loading ? "Signing in..." : "Sign In"}
+            {loading
+              ? "Signing in..."
+              : "Sign In"}
           </button>
         </form>
 
@@ -194,7 +279,8 @@ const styles: {
     alignItems: "center",
     background: "#f4f7fb",
     padding: "20px",
-    fontFamily: "Arial, Helvetica, sans-serif",
+    fontFamily:
+      "Arial, Helvetica, sans-serif",
   },
 
   card: {
@@ -203,7 +289,8 @@ const styles: {
     background: "#ffffff",
     borderRadius: "16px",
     padding: "40px",
-    boxShadow: "0 10px 35px rgba(0, 0, 0, 0.08)",
+    boxShadow:
+      "0 10px 35px rgba(0, 0, 0, 0.08)",
     border: "1px solid #e8edf3",
   },
 
