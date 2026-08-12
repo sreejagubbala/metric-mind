@@ -6,8 +6,10 @@ python-jose[cryptography]
 passlib[bcrypt]
 python-multipart
 httpx
+psycopg2-binary
 pydantic
 pydantic-settings
 python-dotenv
 pytest
 requests
+bcrypt
