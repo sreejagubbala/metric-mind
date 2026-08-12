@@ -40,33 +40,82 @@ export default function ChartRenderer({
 
   const normalizedType = chartType.toLowerCase();
 
-  const keys = Object.keys(data[0]);
+  /*
+   * ============================================================
+   * NORMALIZE CUBE DATA
+   * ============================================================
+   *
+   * Cube often returns measure values as strings:
+   *
+   * "725457.8245"
+   *
+   * Convert numeric strings into actual numbers so Recharts
+   * can recognize and display them correctly.
+   */
+  const normalizedData = data.map((row) => {
+    const newRow: Record<string, any> = {};
+
+    Object.keys(row).forEach((key) => {
+      const value = row[key];
+
+      if (
+        typeof value === "string" &&
+        value.trim() !== "" &&
+        !isNaN(Number(value))
+      ) {
+        newRow[key] = Number(value);
+      } else {
+        newRow[key] = value;
+      }
+    });
+
+    return newRow;
+  });
+
+  const firstRow = normalizedData[0];
+
+  if (
+    !firstRow ||
+    typeof firstRow !== "object"
+  ) {
+    return null;
+  }
+
+  const keys = Object.keys(firstRow);
 
   if (keys.length < 2) {
     return null;
   }
 
+  /*
+   * ============================================================
+   * FIND NUMERIC KEYS
+   * ============================================================
+   */
+
   const numericKeys = keys.filter((key) =>
-    data.some(
-      (item) =>
-        typeof item[key] === "number" &&
-        Number.isFinite(item[key])
+    normalizedData.some(
+      (row) =>
+        typeof row[key] === "number" &&
+        Number.isFinite(row[key])
     )
   );
 
   /*
-   * ----------------------------------------------------------
+   * ============================================================
    * BAR CHART
-   * ----------------------------------------------------------
+   * ============================================================
    */
 
   if (normalizedType === "bar") {
-    const categoryKey = keys[0];
-    const valueKey = numericKeys[0];
-
-    if (!valueKey) {
+    if (numericKeys.length === 0) {
       return null;
     }
+
+    const categoryKey =
+      keys.find(
+        (key) => !numericKeys.includes(key)
+      ) || keys[0];
 
     return (
       <div style={styles.chartCard}>
@@ -75,28 +124,48 @@ export default function ChartRenderer({
         </h3>
 
         <div style={styles.chartArea}>
-          <ResponsiveContainer width="100%" height="100%">
-            <BarChart data={data}>
-              <CartesianGrid strokeDasharray="3 3" />
+          <ResponsiveContainer
+            width="100%"
+            height="100%"
+          >
+            <BarChart
+              data={normalizedData}
+              margin={{
+                top: 10,
+                right: 20,
+                left: 10,
+                bottom: 20,
+              }}
+            >
+              <CartesianGrid
+                strokeDasharray="3 3"
+              />
 
               <XAxis
                 dataKey={categoryKey}
-                tick={{ fontSize: 12 }}
+                tick={{
+                  fontSize: 12,
+                }}
               />
 
               <YAxis
-                tick={{ fontSize: 12 }}
+                tick={{
+                  fontSize: 12,
+                }}
               />
 
               <Tooltip />
 
               <Legend />
 
-              <Bar
-                dataKey={valueKey}
-                name={formatLabel(valueKey)}
-                radius={[6, 6, 0, 0]}
-              />
+              {numericKeys.map((key) => (
+                <Bar
+                  key={key}
+                  dataKey={key}
+                  name={formatLabel(key)}
+                  radius={[6, 6, 0, 0]}
+                />
+              ))}
             </BarChart>
           </ResponsiveContainer>
         </div>
@@ -105,18 +174,20 @@ export default function ChartRenderer({
   }
 
   /*
-   * ----------------------------------------------------------
+   * ============================================================
    * LINE CHART
-   * ----------------------------------------------------------
+   * ============================================================
    */
 
   if (normalizedType === "line") {
-    const xKey = keys[0];
-    const valueKey = numericKeys[0];
-
-    if (!valueKey) {
+    if (numericKeys.length === 0) {
       return null;
     }
+
+    const xKey =
+      keys.find(
+        (key) => !numericKeys.includes(key)
+      ) || keys[0];
 
     return (
       <div style={styles.chartCard}>
@@ -125,30 +196,52 @@ export default function ChartRenderer({
         </h3>
 
         <div style={styles.chartArea}>
-          <ResponsiveContainer width="100%" height="100%">
-            <LineChart data={data}>
-              <CartesianGrid strokeDasharray="3 3" />
+          <ResponsiveContainer
+            width="100%"
+            height="100%"
+          >
+            <LineChart
+              data={normalizedData}
+              margin={{
+                top: 10,
+                right: 20,
+                left: 10,
+                bottom: 20,
+              }}
+            >
+              <CartesianGrid
+                strokeDasharray="3 3"
+              />
 
               <XAxis
                 dataKey={xKey}
-                tick={{ fontSize: 12 }}
+                tick={{
+                  fontSize: 12,
+                }}
               />
 
               <YAxis
-                tick={{ fontSize: 12 }}
+                tick={{
+                  fontSize: 12,
+                }}
               />
 
               <Tooltip />
 
               <Legend />
 
-              <Line
-                type="monotone"
-                dataKey={valueKey}
-                name={formatLabel(valueKey)}
-                strokeWidth={3}
-                dot={{ r: 3 }}
-              />
+              {numericKeys.map((key) => (
+                <Line
+                  key={key}
+                  type="monotone"
+                  dataKey={key}
+                  name={formatLabel(key)}
+                  strokeWidth={3}
+                  dot={{
+                    r: 3,
+                  }}
+                />
+              ))}
             </LineChart>
           </ResponsiveContainer>
         </div>
@@ -157,18 +250,22 @@ export default function ChartRenderer({
   }
 
   /*
-   * ----------------------------------------------------------
+   * ============================================================
    * PIE CHART
-   * ----------------------------------------------------------
+   * ============================================================
    */
 
   if (normalizedType === "pie") {
-    const nameKey = keys[0];
-    const valueKey = numericKeys[0];
-
-    if (!valueKey) {
+    if (numericKeys.length === 0) {
       return null;
     }
+
+    const valueKey = numericKeys[0];
+
+    const nameKey =
+      keys.find(
+        (key) => key !== valueKey
+      ) || keys[0];
 
     return (
       <div style={styles.chartCard}>
@@ -177,10 +274,13 @@ export default function ChartRenderer({
         </h3>
 
         <div style={styles.chartArea}>
-          <ResponsiveContainer width="100%" height="100%">
+          <ResponsiveContainer
+            width="100%"
+            height="100%"
+          >
             <PieChart>
               <Pie
-                data={data}
+                data={normalizedData}
                 dataKey={valueKey}
                 nameKey={nameKey}
                 cx="50%"
@@ -188,11 +288,13 @@ export default function ChartRenderer({
                 outerRadius={115}
                 label
               >
-                {data.map((_, index) => (
-                  <Cell
-                    key={`cell-${index}`}
-                  />
-                ))}
+                {normalizedData.map(
+                  (_, index) => (
+                    <Cell
+                      key={`cell-${index}`}
+                    />
+                  )
+                )}
               </Pie>
 
               <Tooltip />
@@ -206,9 +308,9 @@ export default function ChartRenderer({
   }
 
   /*
-   * ----------------------------------------------------------
+   * ============================================================
    * SCATTER CHART
-   * ----------------------------------------------------------
+   * ============================================================
    */
 
   if (normalizedType === "scatter") {
@@ -217,6 +319,7 @@ export default function ChartRenderer({
     }
 
     const xKey = numericKeys[0];
+
     const yKey = numericKeys[1];
 
     return (
@@ -226,22 +329,36 @@ export default function ChartRenderer({
         </h3>
 
         <div style={styles.chartArea}>
-          <ResponsiveContainer width="100%" height="100%">
-            <ScatterChart>
+          <ResponsiveContainer
+            width="100%"
+            height="100%"
+          >
+            <ScatterChart
+              margin={{
+                top: 10,
+                right: 20,
+                left: 10,
+                bottom: 20,
+              }}
+            >
               <CartesianGrid />
 
               <XAxis
                 type="number"
                 dataKey={xKey}
                 name={formatLabel(xKey)}
-                tick={{ fontSize: 12 }}
+                tick={{
+                  fontSize: 12,
+                }}
               />
 
               <YAxis
                 type="number"
                 dataKey={yKey}
                 name={formatLabel(yKey)}
-                tick={{ fontSize: 12 }}
+                tick={{
+                  fontSize: 12,
+                }}
               />
 
               <Tooltip
@@ -256,7 +373,7 @@ export default function ChartRenderer({
                 name={`${formatLabel(
                   xKey
                 )} vs ${formatLabel(yKey)}`}
-                data={data}
+                data={normalizedData}
               />
             </ScatterChart>
           </ResponsiveContainer>
@@ -268,18 +385,26 @@ export default function ChartRenderer({
   return null;
 }
 
-
 /*
- * Convert snake_case into readable text.
+ * ============================================================
+ * FORMAT LABEL
+ * ============================================================
  */
+
 function formatLabel(value: string) {
   return value
+    .replace(/\./g, " ")
     .replace(/_/g, " ")
     .replace(/\b\w/g, (letter) =>
       letter.toUpperCase()
     );
 }
 
+/*
+ * ============================================================
+ * STYLES
+ * ============================================================
+ */
 
 const styles: {
   [key: string]: React.CSSProperties;

@@ -8,7 +8,7 @@ services:
       # It's better to use random port binding for 4000/3000 ports
       # without it you will not able to start multiple projects inside docker
       - 4000:4000  # Cube API and Developer Playground
-      - 3000:3000  # Dashboard app, if created
+      - 3002:3000  # Dashboard app, if created
     env_file: .env
     volumes:
       - .:/cube/conf

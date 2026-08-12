@@ -9,17 +9,20 @@ def process_question(question: str):
         return {
             "success": False,
             "answer": "Please enter a question.",
-            "data": {},
+            "chart_type": "none",
+            "chart_title": None,
+            "visualization": "none",
+            "data": [],
+            "tool_used": "",
         }
 
     try:
-
         response = requests.post(
             f"{AI_AGENT_URL.rstrip('/')}/ask",
             json={
                 "question": question.strip()
             },
-            timeout=30,
+            timeout=60,
         )
 
         response.raise_for_status()
@@ -28,11 +31,34 @@ def process_question(question: str):
 
         return {
             "success": True,
+
             "answer": ai_result.get(
                 "answer",
                 "No answer returned by AI Agent."
             ),
-            "data": ai_result,
+
+            "chart_type": ai_result.get(
+                "chart_type"
+            ),
+
+            "chart_title": ai_result.get(
+                "chart_title"
+            ),
+
+            "visualization": ai_result.get(
+                "visualization",
+                "none"
+            ),
+
+            "data": ai_result.get(
+                "data",
+                []
+            ),
+
+            "tool_used": ai_result.get(
+                "tool_used",
+                ""
+            ),
         }
 
     except requests.exceptions.Timeout:
@@ -40,7 +66,11 @@ def process_question(question: str):
         return {
             "success": False,
             "answer": "AI Agent request timed out.",
-            "data": {},
+            "chart_type": "none",
+            "chart_title": None,
+            "visualization": "none",
+            "data": [],
+            "tool_used": "",
         }
 
     except requests.exceptions.ConnectionError as exc:
@@ -51,10 +81,12 @@ def process_question(question: str):
 
         return {
             "success": False,
-            "answer": (
-                "AI Agent is currently unavailable."
-            ),
-            "data": {},
+            "answer": "AI Agent is currently unavailable.",
+            "chart_type": "none",
+            "chart_title": None,
+            "visualization": "none",
+            "data": [],
+            "tool_used": "",
         }
 
     except requests.exceptions.RequestException as exc:
@@ -65,11 +97,12 @@ def process_question(question: str):
 
         return {
             "success": False,
-            "answer": (
-                "Unable to communicate with "
-                "the AI Agent."
-            ),
-            "data": {},
+            "answer": "Unable to communicate with the AI Agent.",
+            "chart_type": "none",
+            "chart_title": None,
+            "visualization": "none",
+            "data": [],
+            "tool_used": "",
         }
 
     except Exception as exc:
@@ -80,8 +113,10 @@ def process_question(question: str):
 
         return {
             "success": False,
-            "answer": (
-                "An unexpected error occurred."
-            ),
-            "data": {},
+            "answer": "An unexpected error occurred.",
+            "chart_type": "none",
+            "chart_title": None,
+            "visualization": "none",
+            "data": [],
+            "tool_used": "",
         }
