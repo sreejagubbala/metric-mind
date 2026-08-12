@@ -129,7 +129,7 @@ metric-mind/
 ├── LICENSE
 ├── .gitignore
 ├── requirements.txt
-├── docker-compose.yml
+├── load_superstore.py
 │
 ├── backend/
 │   ├── __init__.py
