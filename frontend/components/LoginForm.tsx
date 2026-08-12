@@ -185,9 +185,7 @@ export default function LoginForm() {
   // ==========================================================
 
   function handleForgotPassword() {
-    alert(
-      "Password reset is not available yet."
-    );
+    router.push("/forgot-password");
   }
 
 

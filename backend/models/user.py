@@ -51,3 +51,16 @@ class User(Base):
         nullable=False,
         default=lambda: datetime.now(timezone.utc),
     )
+    # Password reset fields
+    reset_token = Column(
+        String(255),
+        unique=True,
+        nullable=True,
+        index=True,
+    )
+
+    reset_token_expires = Column(
+        DateTime,
+        nullable=True,
+    )
+    
