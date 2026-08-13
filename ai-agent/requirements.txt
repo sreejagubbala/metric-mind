@@ -5,5 +5,4 @@ openai
 python-dotenv
 pydantic
 pydantic-settings
-pandas
-numpy
+requests

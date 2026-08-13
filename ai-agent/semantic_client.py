@@ -1,292 +1,719 @@
+import os
 import json
 from typing import Any, Dict, List, Optional
 
-import httpx
-
-from config import (
-    SEMANTIC_LAYER_URL,
-    SEMANTIC_LAYER_TOKEN,
-    REQUEST_TIMEOUT,
-)
+import requests
 
 
 class SemanticClient:
     """
-    Client for communicating with the Cube Semantic Layer.
+    Client for querying the Cube semantic layer.
+
+    Cube is expected to be running at:
+        http://localhost:4000
     """
 
-    def __init__(self):
+    def __init__(self, base_url: Optional[str] = None):
 
-        self.base_url = SEMANTIC_LAYER_URL.rstrip("/")
+        self.base_url = (
+            base_url
+            or os.getenv("SEMANTIC_LAYER_URL")
+            or "http://localhost:4000"
+        ).rstrip("/")
 
         self.load_url = (
             f"{self.base_url}/cubejs-api/v1/load"
         )
 
-        self.meta_url = (
-            f"{self.base_url}/cubejs-api/v1/meta"
-        )
+        self.headers = {
+            "Content-Type": "application/json"
+        }
 
-        self.headers = {}
+    # ============================================================
+    # CORE QUERY
+    # ============================================================
 
-        if SEMANTIC_LAYER_TOKEN:
-
-            self.headers = {
-                "Authorization": (
-                    f"Bearer {SEMANTIC_LAYER_TOKEN}"
-                ),
-                "Content-Type": "application/json",
-            }
-
-    # ========================================================
-    # HEALTH CHECK
-    # ========================================================
-
-    async def health(self):
-
-        try:
-
-            async with httpx.AsyncClient(
-                timeout=REQUEST_TIMEOUT,
-                headers=self.headers,
-            ) as client:
-
-                response = await client.get(
-                    self.meta_url
-                )
-
-                return {
-                    "status_code": response.status_code,
-                    "available": response.is_success,
-                }
-
-        except Exception as exc:
-
-            return {
-                "available": False,
-                "error": str(exc),
-            }
-
-    # ========================================================
-    # CUBE METADATA
-    # ========================================================
-
-    async def metadata(self):
-
-        try:
-
-            async with httpx.AsyncClient(
-                timeout=REQUEST_TIMEOUT,
-                headers=self.headers,
-            ) as client:
-
-                response = await client.get(
-                    self.meta_url
-                )
-
-                response.raise_for_status()
-
-                return response.json()
-
-        except Exception as exc:
-
-            return {
-                "available": False,
-                "error": str(exc),
-            }
-
-    # ========================================================
-    # CUBE QUERY
-    # ========================================================
-
-    async def query_cube(
+    def query(
         self,
         measures: Optional[List[str]] = None,
         dimensions: Optional[List[str]] = None,
-        time_dimensions: Optional[
-            List[Dict[str, Any]]
-        ] = None,
-        filters: Optional[
-            List[Dict[str, Any]]
-        ] = None,
-        limit: int = 10000,
-    ):
+        time_dimension: Optional[str] = None,
+        granularity: Optional[str] = None,
+        limit: Optional[int] = None,
+        order: Optional[List[List[str]]] = None,
+        filters: Optional[List[Dict[str, Any]]] = None,
+    ) -> List[Dict[str, Any]]:
 
-        query = {
+        query: Dict[str, Any] = {
             "measures": measures or [],
             "dimensions": dimensions or [],
-            "timeDimensions": time_dimensions or [],
-            "filters": filters or [],
-            "limit": limit,
         }
+
+        # --------------------------------------------------------
+        # TIME DIMENSION
+        # --------------------------------------------------------
+
+        if time_dimension:
+
+            time_query = {
+                "dimension": time_dimension
+            }
+
+            if granularity:
+                time_query["granularity"] = granularity
+
+            query["timeDimensions"] = [
+                time_query
+            ]
+
+        # --------------------------------------------------------
+        # LIMIT
+        # --------------------------------------------------------
+
+        if limit is not None:
+            query["limit"] = limit
+
+        # --------------------------------------------------------
+        # ORDER
+        # --------------------------------------------------------
+
+        if order:
+            query["order"] = order
+
+        # --------------------------------------------------------
+        # FILTERS
+        # --------------------------------------------------------
+
+        if filters:
+            query["filters"] = filters
+
+        # --------------------------------------------------------
+        # SEND REQUEST
+        # --------------------------------------------------------
 
         try:
 
-            async with httpx.AsyncClient(
-                timeout=REQUEST_TIMEOUT,
+            response = requests.get(
+                self.load_url,
+                params={
+                    "query": self._encode_query(query)
+                },
                 headers=self.headers,
-            ) as client:
+                timeout=30,
+            )
 
-                response = await client.get(
-                    self.load_url,
-                    params={
-                        "query": json.dumps(query)
-                    },
-                )
+            response.raise_for_status()
 
-                response.raise_for_status()
+            result = response.json()
 
-                result = response.json()
+            return result.get(
+                "data",
+                []
+            )
 
-                return {
-                    "available": True,
-                    "query": query,
-                    "data": result.get(
-                        "data",
-                        [],
-                    ),
-                }
+        except requests.exceptions.RequestException as exc:
+
+            print(
+                f"Semantic Layer Error: {exc}"
+            )
+
+            return []
 
         except Exception as exc:
 
-            return {
-                "available": False,
-                "error": str(exc),
-                "query": query,
-                "data": [],
-            }
+            print(
+                f"Semantic Client Error: {exc}"
+            )
 
-    # ========================================================
-    # SALES BY REGION
-    # ========================================================
+            return []
 
-    async def sales_by_region(self):
+    # ============================================================
+    # ENCODE QUERY
+    # ============================================================
 
-        return await self.query_cube(
+    @staticmethod
+    def _encode_query(
+        query: Dict[str, Any]
+    ) -> str:
+
+        return json.dumps(query)
+
+    # ============================================================
+    # BASIC METRICS
+    # ============================================================
+
+    def total_revenue(self):
+
+        return self.query(
             measures=[
-                "sales.revenue",
-                "sales.profit",
+                "sales.revenue"
+            ]
+        )
+
+    def total_profit(self):
+
+        return self.query(
+            measures=[
+                "sales.profit"
+            ]
+        )
+
+    def total_orders(self):
+
+        return self.query(
+            measures=[
+                "sales.orders"
+            ]
+        )
+
+    def total_customers(self):
+
+        return self.query(
+            measures=[
+                "sales.customers"
+            ]
+        )
+
+    def total_quantity(self):
+
+        return self.query(
+            measures=[
+                "sales.quantity_sold"
+            ]
+        )
+
+    def average_discount(self):
+
+        return self.query(
+            measures=[
+                "sales.average_discount"
+            ]
+        )
+
+    def profit_margin(self):
+
+        return self.query(
+            measures=[
+                "sales.profit_margin"
+            ]
+        )
+
+    def average_order_value(self):
+
+        return self.query(
+            measures=[
+                "sales.average_order_value"
+            ]
+        )
+
+    def average_profit_per_order(self):
+
+        return self.query(
+            measures=[
+                "sales.average_profit_per_order"
+            ]
+        )
+
+    # ============================================================
+    # REGION
+    # ============================================================
+
+    def sales_by_region(self):
+
+        return self.query(
+            measures=[
+                "sales.revenue"
             ],
             dimensions=[
-                "sales.region",
+                "sales.region"
             ],
+            order=[
+                [
+                    "sales.revenue",
+                    "desc"
+                ]
+            ]
         )
 
-    # ========================================================
-    # SALES BY CATEGORY
-    # ========================================================
+    def profit_by_region(self):
 
-    async def sales_by_category(self):
-
-        return await self.query_cube(
+        return self.query(
             measures=[
-                "sales.revenue",
-                "sales.profit",
+                "sales.profit"
             ],
             dimensions=[
-                "sales.category",
+                "sales.region"
             ],
+            order=[
+                [
+                    "sales.profit",
+                    "desc"
+                ]
+            ]
         )
 
-    # ========================================================
-    # SALES BY SUB-CATEGORY
-    # ========================================================
+    def orders_by_region(self):
 
-    async def sales_by_sub_category(self):
-
-        return await self.query_cube(
+        return self.query(
             measures=[
-                "sales.revenue",
-                "sales.profit",
+                "sales.orders"
             ],
             dimensions=[
-                "sales.sub_category",
+                "sales.region"
             ],
+            order=[
+                [
+                    "sales.orders",
+                    "desc"
+                ]
+            ]
         )
 
-    # ========================================================
-    # MONTHLY REVENUE
-    # ========================================================
+    def customers_by_region(self):
 
-    async def monthly_revenue(self):
-
-        return await self.query_cube(
+        return self.query(
             measures=[
-                "sales.revenue",
+                "sales.customers"
             ],
-            time_dimensions=[
-                {
-                    "dimension": "sales.order_date",
-                    "granularity": "month",
-                }
+            dimensions=[
+                "sales.region"
             ],
+            order=[
+                [
+                    "sales.customers",
+                    "desc"
+                ]
+            ]
         )
 
-    # ========================================================
-    # MONTHLY PROFIT
-    # ========================================================
+    def quantity_by_region(self):
 
-    async def monthly_profit(self):
-
-        return await self.query_cube(
+        return self.query(
             measures=[
-                "sales.profit",
+                "sales.quantity_sold"
             ],
-            time_dimensions=[
-                {
-                    "dimension": "sales.order_date",
-                    "granularity": "month",
-                }
+            dimensions=[
+                "sales.region"
             ],
+            order=[
+                [
+                    "sales.quantity_sold",
+                    "desc"
+                ]
+            ]
         )
 
-    # ========================================================
-    # TOTAL SALES
-    # ========================================================
+    # ============================================================
+    # CATEGORY
+    # ============================================================
 
-    async def total_sales(self):
+    def sales_by_category(self):
 
-        return await self.query_cube(
+        return self.query(
             measures=[
-                "sales.revenue",
+                "sales.revenue"
             ],
+            dimensions=[
+                "sales.category"
+            ],
+            order=[
+                [
+                    "sales.revenue",
+                    "desc"
+                ]
+            ]
         )
 
-    # ========================================================
-    # TOTAL PROFIT
-    # ========================================================
+    def profit_by_category(self):
 
-    async def total_profit(self):
-
-        return await self.query_cube(
+        return self.query(
             measures=[
-                "sales.profit",
+                "sales.profit"
             ],
+            dimensions=[
+                "sales.category"
+            ],
+            order=[
+                [
+                    "sales.profit",
+                    "desc"
+                ]
+            ]
         )
 
-    # ========================================================
-    # TOTAL ORDERS
-    # ========================================================
+    def orders_by_category(self):
 
-    async def total_orders(self):
-
-        return await self.query_cube(
+        return self.query(
             measures=[
-                "sales.orders",
+                "sales.orders"
             ],
+            dimensions=[
+                "sales.category"
+            ],
+            order=[
+                [
+                    "sales.orders",
+                    "desc"
+                ]
+            ]
         )
 
-    # ========================================================
-    # TOTAL CUSTOMERS
-    # ========================================================
+    def quantity_by_category(self):
 
-    async def total_customers(self):
-
-        return await self.query_cube(
+        return self.query(
             measures=[
-                "sales.customers",
+                "sales.quantity_sold"
             ],
+            dimensions=[
+                "sales.category"
+            ],
+            order=[
+                [
+                    "sales.quantity_sold",
+                    "desc"
+                ]
+            ]
         )
 
+    # ============================================================
+    # SUB-CATEGORY
+    # ============================================================
+
+    def sales_by_subcategory(self):
+
+        return self.query(
+            measures=[
+                "sales.revenue"
+            ],
+            dimensions=[
+                "sales.sub_category"
+            ],
+            order=[
+                [
+                    "sales.revenue",
+                    "desc"
+                ]
+            ]
+        )
+
+    def profit_by_subcategory(self):
+
+        return self.query(
+            measures=[
+                "sales.profit"
+            ],
+            dimensions=[
+                "sales.sub_category"
+            ],
+            order=[
+                [
+                    "sales.profit",
+                    "desc"
+                ]
+            ]
+        )
+
+    # ============================================================
+    # CUSTOMER
+    # ============================================================
+
+    def sales_by_customer(
+        self,
+        limit: Optional[int] = None
+    ):
+
+        return self.query(
+            measures=[
+                "sales.revenue"
+            ],
+            dimensions=[
+                "sales.customer_id"
+            ],
+            order=[
+                [
+                    "sales.revenue",
+                    "desc"
+                ]
+            ],
+            limit=limit
+        )
+
+    def profit_by_customer(
+        self,
+        limit: Optional[int] = None
+    ):
+
+        return self.query(
+            measures=[
+                "sales.profit"
+            ],
+            dimensions=[
+                "sales.customer_id"
+            ],
+            order=[
+                [
+                    "sales.profit",
+                    "desc"
+                ]
+            ],
+            limit=limit
+        )
+
+    def orders_by_customer(
+        self,
+        limit: Optional[int] = None
+    ):
+
+        return self.query(
+            measures=[
+                "sales.orders"
+            ],
+            dimensions=[
+                "sales.customer_id"
+            ],
+            order=[
+                [
+                    "sales.orders",
+                    "desc"
+                ]
+            ],
+            limit=limit
+        )
+
+    def quantity_by_customer(
+        self,
+        limit: Optional[int] = None
+    ):
+
+        return self.query(
+            measures=[
+                "sales.quantity_sold"
+            ],
+            dimensions=[
+                "sales.customer_id"
+            ],
+            order=[
+                [
+                    "sales.quantity_sold",
+                    "desc"
+                ]
+            ],
+            limit=limit
+        )
+
+    # ============================================================
+    # MONTHLY
+    # ============================================================
+
+    def monthly_revenue(self):
+
+        return self.query(
+            measures=[
+                "sales.revenue"
+            ],
+            time_dimension="sales.order_date",
+            granularity="month",
+            order=[
+                [
+                    "sales.order_date",
+                    "asc"
+                ]
+            ]
+        )
+
+    def monthly_profit(self):
+
+        return self.query(
+            measures=[
+                "sales.profit"
+            ],
+            time_dimension="sales.order_date",
+            granularity="month",
+            order=[
+                [
+                    "sales.order_date",
+                    "asc"
+                ]
+            ]
+        )
+
+    def monthly_orders(self):
+
+        return self.query(
+            measures=[
+                "sales.orders"
+            ],
+            time_dimension="sales.order_date",
+            granularity="month",
+            order=[
+                [
+                    "sales.order_date",
+                    "asc"
+                ]
+            ]
+        )
+
+    def monthly_quantity(self):
+
+        return self.query(
+            measures=[
+                "sales.quantity_sold"
+            ],
+            time_dimension="sales.order_date",
+            granularity="month",
+            order=[
+                [
+                    "sales.order_date",
+                    "asc"
+                ]
+            ]
+        )
+
+    # ============================================================
+    # YEARLY
+    # ============================================================
+
+    def yearly_revenue(self):
+
+        return self.query(
+            measures=[
+                "sales.revenue"
+            ],
+            time_dimension="sales.order_date",
+            granularity="year",
+            order=[
+                [
+                    "sales.order_date",
+                    "asc"
+                ]
+            ]
+        )
+
+    def yearly_profit(self):
+
+        return self.query(
+            measures=[
+                "sales.profit"
+            ],
+            time_dimension="sales.order_date",
+            granularity="year",
+            order=[
+                [
+                    "sales.order_date",
+                    "asc"
+                ]
+            ]
+        )
+
+    def yearly_orders(self):
+
+        return self.query(
+            measures=[
+                "sales.orders"
+            ],
+            time_dimension="sales.order_date",
+            granularity="year",
+            order=[
+                [
+                    "sales.order_date",
+                    "asc"
+                ]
+            ]
+        )
+
+    # ============================================================
+    # PRODUCTS
+    # ============================================================
+
+    def sales_by_product(
+        self,
+        limit: int = 10
+    ):
+
+        return self.query(
+            measures=[
+                "sales.revenue"
+            ],
+            dimensions=[
+                "sales.product_id"
+            ],
+            order=[
+                [
+                    "sales.revenue",
+                    "desc"
+                ]
+            ],
+            limit=limit
+        )
+
+    def profit_by_product(
+        self,
+        limit: int = 10
+    ):
+
+        return self.query(
+            measures=[
+                "sales.profit"
+            ],
+            dimensions=[
+                "sales.product_id"
+            ],
+            order=[
+                [
+                    "sales.profit",
+                    "desc"
+                ]
+            ],
+            limit=limit
+        )
+
+    # ============================================================
+    # FLEXIBLE DIMENSION QUERIES
+    # ============================================================
+
+    def revenue_by_dimension(
+        self,
+        dimension: str
+    ):
+
+        return self.query(
+            measures=[
+                "sales.revenue"
+            ],
+            dimensions=[
+                f"sales.{dimension}"
+            ],
+            order=[
+                [
+                    "sales.revenue",
+                    "desc"
+                ]
+            ]
+        )
+
+    def profit_by_dimension(
+        self,
+        dimension: str
+    ):
+
+        return self.query(
+            measures=[
+                "sales.profit"
+            ],
+            dimensions=[
+                f"sales.{dimension}"
+            ],
+            order=[
+                [
+                    "sales.profit",
+                    "desc"
+                ]
+            ]
+        )
+
+
+# ============================================================
+# GLOBAL INSTANCE
+# ============================================================
 
 semantic_client = SemanticClient()

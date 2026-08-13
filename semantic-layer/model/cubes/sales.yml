@@ -83,3 +83,13 @@ cubes:
         sql: "100.0 * {profit} / NULLIF({revenue}, 0)"
         type: number
         description: "Profit margin percentage"
+
+      - name: average_order_value
+        sql: "{revenue} / NULLIF({orders}, 0)"
+        type: number
+        description: "Average revenue per order"
+
+      - name: average_profit_per_order
+        sql: "{profit} / NULLIF({orders}, 0)"
+        type: number
+        description: "Average profit per order"

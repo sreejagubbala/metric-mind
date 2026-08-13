@@ -5,633 +5,815 @@ class QueryAgent:
         text = question.lower().strip()
 
         # ============================================================
+        # NORMALIZE
+        # ============================================================
+
+        text = text.replace("-", " ")
+        text = " ".join(text.split())
+
+        # ============================================================
+        # FOLLOW-UP QUESTIONS
+        # ============================================================
+
+        # These require previous conversation context.
+        if text in {
+            "give it",
+            "show it",
+            "show me",
+            "give me that",
+            "what about it",
+            "tell me that",
+            "display it",
+        }:
+            return "follow_up"
+
+        # ============================================================
         # SALES VS PROFIT
         # ============================================================
 
-        if any(
-            phrase in text
-            for phrase in [
-                "sales vs profit",
-                "profit vs sales",
-                "sales and profit relationship",
-                "sales profit relationship",
-                "relationship between sales and profit",
-                "correlation between sales and profit",
-                "sales profit correlation",
-            ]
+        if (
+            "sales vs profit" in text
+            or "sales and profit" in text
+            or "compare sales and profit" in text
+            or "compare sales vs profit" in text
         ):
             return "sales_vs_profit"
-
 
         # ============================================================
         # DISCOUNT VS PROFIT
         # ============================================================
 
-        if any(
-            phrase in text
-            for phrase in [
-                "discount vs profit",
-                "profit vs discount",
-                "discount and profit relationship",
-                "discount profit relationship",
-                "relationship between discount and profit",
-                "correlation between discount and profit",
-            ]
+        if (
+            "discount vs profit" in text
+            or "discount and profit" in text
+            or "compare discount and profit" in text
         ):
             return "discount_vs_profit"
-
 
         # ============================================================
         # QUANTITY VS SALES
         # ============================================================
 
-        if any(
-            phrase in text
-            for phrase in [
-                "quantity vs sales",
-                "sales vs quantity",
-                "quantity and sales",
-                "quantity sales relationship",
-                "relationship between quantity and sales",
-                "correlation between quantity and sales",
-            ]
+        if (
+            "quantity vs sales" in text
+            or "quantity and sales" in text
+            or "compare quantity and sales" in text
         ):
             return "quantity_vs_sales"
 
-
         # ============================================================
-        # MONTHLY RANKING
-        # IMPORTANT:
-        # These checks MUST come before normal monthly checks.
+        # CUSTOMER + SALES
         # ============================================================
 
-        # ------------------------------------------------------------
-        # HIGHEST PROFIT MONTH
-        # ------------------------------------------------------------
+        if "customer" in text:
 
-        if any(
-            phrase in text
-            for phrase in [
-                "highest profit month",
-                "month with the highest profit",
-                "month has the highest profit",
-                "month with highest profit",
-                "most profitable month",
-                "best month by profit",
-                "top month by profit",
-                "maximum profit month",
-                "month with maximum profit",
-            ]
-        ):
-            return "highest_profit_month"
+            # Highest customer sales
+            if any(
+                word in text
+                for word in [
+                    "highest",
+                    "top",
+                    "best",
+                    "maximum",
+                    "max",
+                    "most",
+                ]
+            ) and any(
+                word in text
+                for word in [
+                    "sales",
+                    "revenue",
+                ]
+            ):
+                return "highest_sales_customer"
 
+            # Lowest customer sales
+            if any(
+                word in text
+                for word in [
+                    "lowest",
+                    "least",
+                    "minimum",
+                    "min",
+                    "worst",
+                ]
+            ) and any(
+                word in text
+                for word in [
+                    "sales",
+                    "revenue",
+                ]
+            ):
+                return "lowest_sales_customer"
 
-        # ------------------------------------------------------------
-        # LOWEST PROFIT MONTH
-        # ------------------------------------------------------------
+            # Top 5 customers
+            if any(
+                phrase in text
+                for phrase in [
+                    "top 5 customers",
+                    "top five customers",
+                    "5 top customers",
+                    "best 5 customers",
+                ]
+            ):
+                return "top_5_customers"
 
-        if any(
-            phrase in text
-            for phrase in [
-                "lowest profit month",
-                "month with the lowest profit",
-                "month has the lowest profit",
-                "month with lowest profit",
-                "least profitable month",
-                "worst month by profit",
-                "bottom month by profit",
-                "minimum profit month",
-                "month with minimum profit",
-                "least profit in which month",
-                "least profit month",
-            ]
-        ):
-            return "lowest_profit_month"
+            # Customer sales
+            if any(
+                word in text
+                for word in [
+                    "sales",
+                    "revenue",
+                ]
+            ):
+                return "sales_by_customer"
 
+            # Customer profit
+            if "profit" in text:
 
-        # ------------------------------------------------------------
-        # HIGHEST SALES MONTH
-        # ------------------------------------------------------------
+                if any(
+                    word in text
+                    for word in [
+                        "highest",
+                        "top",
+                        "best",
+                        "maximum",
+                        "max",
+                    ]
+                ):
+                    return "highest_profit_customer"
 
-        if any(
-            phrase in text
-            for phrase in [
-                "highest sales month",
-                "month with the highest sales",
-                "month has the highest sales",
-                "month with highest sales",
-                "best month by sales",
-                "top month by sales",
-                "maximum sales month",
-                "month with maximum sales",
-            ]
-        ):
-            return "highest_sales_month"
+                if any(
+                    word in text
+                    for word in [
+                        "lowest",
+                        "least",
+                        "minimum",
+                        "min",
+                        "worst",
+                    ]
+                ):
+                    return "lowest_profit_customer"
 
+                return "customers_by_profit"
 
-        # ------------------------------------------------------------
-        # LOWEST SALES MONTH
-        # ------------------------------------------------------------
-
-        if any(
-            phrase in text
-            for phrase in [
-                "lowest sales month",
-                "month with the lowest sales",
-                "month has the lowest sales",
-                "month with lowest sales",
-                "worst month by sales",
-                "bottom month by sales",
-                "minimum sales month",
-                "month with minimum sales",
-            ]
-        ):
-            return "lowest_sales_month"
-
-
-        # ------------------------------------------------------------
-        # HIGHEST REVENUE MONTH
-        # ------------------------------------------------------------
-
-        if any(
-            phrase in text
-            for phrase in [
-                "highest revenue month",
-                "month with the highest revenue",
-                "month has the highest revenue",
-                "month with highest revenue",
-                "best month by revenue",
-                "top month by revenue",
-                "maximum revenue month",
-                "month with maximum revenue",
-            ]
-        ):
-            return "highest_revenue_month"
-
-
-        # ------------------------------------------------------------
-        # LOWEST REVENUE MONTH
-        # ------------------------------------------------------------
-
-        if any(
-            phrase in text
-            for phrase in [
-                "lowest revenue month",
-                "month with the lowest revenue",
-                "month has the lowest revenue",
-                "month with lowest revenue",
-                "worst month by revenue",
-                "bottom month by revenue",
-                "minimum revenue month",
-                "month with minimum revenue",
-            ]
-        ):
-            return "lowest_revenue_month"
-
+            # Customer orders
+            if "order" in text:
+                return "top_customer_orders"
 
         # ============================================================
-        # CATEGORY RANKING
-        # IMPORTANT:
-        # These checks MUST come before normal CATEGORY check.
+        # PRODUCT
         # ============================================================
 
-        # ------------------------------------------------------------
-        # HIGHEST SALES CATEGORY
-        # ------------------------------------------------------------
+        if "product" in text:
 
-        if any(
-            phrase in text
-            for phrase in [
-                "highest sales category",
-                "category with the highest sales",
-                "category has the highest sales",
-                "category with highest sales",
-                "highest selling category",
-                "top category by sales",
-                "best category by sales",
-                "category with most sales",
-                "category with maximum sales",
-                "maximum sales category",
-            ]
-        ):
-            return "highest_sales_category"
+            if "profit" in text:
 
+                if any(
+                    word in text
+                    for word in [
+                        "highest",
+                        "top",
+                        "best",
+                        "maximum",
+                        "max",
+                    ]
+                ):
+                    return "highest_profit_product"
 
-        # ------------------------------------------------------------
-        # LOWEST SALES CATEGORY
-        # ------------------------------------------------------------
+                if any(
+                    word in text
+                    for word in [
+                        "lowest",
+                        "least",
+                        "minimum",
+                        "min",
+                    ]
+                ):
+                    return "lowest_profit_product"
 
-        if any(
-            phrase in text
-            for phrase in [
-                "lowest sales category",
-                "category with the lowest sales",
-                "category has the lowest sales",
-                "category with lowest sales",
-                "lowest selling category",
-                "bottom category by sales",
-                "worst category by sales",
-                "category with least sales",
-                "category with minimum sales",
-                "minimum sales category",
-            ]
-        ):
-            return "lowest_sales_category"
+                return "profit_by_product"
 
+            if any(
+                phrase in text
+                for phrase in [
+                    "top products",
+                    "best products",
+                    "highest selling products",
+                    "top selling products",
+                    "best selling products",
+                ]
+            ):
+                return "top_products"
 
-        # ------------------------------------------------------------
-        # HIGHEST PROFIT CATEGORY
-        # ------------------------------------------------------------
+            if any(
+                word in text
+                for word in [
+                    "highest",
+                    "top",
+                    "best",
+                    "maximum",
+                    "max",
+                ]
+            ) and any(
+                word in text
+                for word in [
+                    "sales",
+                    "revenue",
+                ]
+            ):
+                return "top_products"
 
-        if any(
-            phrase in text
-            for phrase in [
-                "highest profit category",
-                "category with the highest profit",
-                "category has the highest profit",
-                "category with highest profit",
-                "most profitable category",
-                "top category by profit",
-                "best category by profit",
-                "category with most profit",
-                "category with maximum profit",
-                "maximum profit category",
-            ]
-        ):
-            return "highest_profit_category"
-
-
-        # ------------------------------------------------------------
-        # LOWEST PROFIT CATEGORY
-        # ------------------------------------------------------------
-
-        if any(
-            phrase in text
-            for phrase in [
-                "lowest profit category",
-                "category with the lowest profit",
-                "category has the lowest profit",
-                "category with lowest profit",
-                "least profitable category",
-                "bottom category by profit",
-                "worst category by profit",
-                "category with least profit",
-                "category with minimum profit",
-                "minimum profit category",
-            ]
-        ):
-            return "lowest_profit_category"
-
-
-        # ------------------------------------------------------------
-        # HIGHEST ORDERS CATEGORY
-        # ------------------------------------------------------------
-
-        if any(
-            phrase in text
-            for phrase in [
-                "highest orders category",
-                "category with the highest orders",
-                "category has the highest orders",
-                "category with most orders",
-                "top category by orders",
-                "best category by orders",
-                "maximum orders category",
-            ]
-        ):
-            return "highest_orders_category"
-
-
-        # ------------------------------------------------------------
-        # LOWEST ORDERS CATEGORY
-        # ------------------------------------------------------------
-
-        if any(
-            phrase in text
-            for phrase in [
-                "lowest orders category",
-                "category with the lowest orders",
-                "category has the lowest orders",
-                "category with least orders",
-                "bottom category by orders",
-                "worst category by orders",
-                "minimum orders category",
-            ]
-        ):
-            return "lowest_orders_category"
-
+            return "top_products"
 
         # ============================================================
-        # REGION RANKING
-        # IMPORTANT:
-        # These checks MUST come before normal REGION check.
+        # YEARLY
         # ============================================================
 
-        # ------------------------------------------------------------
-        # HIGHEST SALES REGION
-        # ------------------------------------------------------------
-
         if any(
-            phrase in text
-            for phrase in [
-                "highest sales region",
-                "region with the highest sales",
-                "region has the highest sales",
-                "region with highest sales",
-                "highest selling region",
-                "top region by sales",
-                "best region by sales",
-                "region with most sales",
-                "region with maximum sales",
-                "maximum sales region",
-                "which region has highest sales",
-                "which region has the highest sales",
+            word in text
+            for word in [
+                "year",
+                "yearly",
+                "annual",
+                "annually",
             ]
         ):
-            return "highest_sales_region"
 
+            if "profit" in text:
 
-        # ------------------------------------------------------------
-        # LOWEST SALES REGION
-        # ------------------------------------------------------------
+                if any(
+                    word in text
+                    for word in [
+                        "highest",
+                        "top",
+                        "best",
+                        "maximum",
+                        "max",
+                    ]
+                ):
+                    return "highest_profit_year"
 
-        if any(
-            phrase in text
-            for phrase in [
-                "lowest sales region",
-                "region with the lowest sales",
-                "region has the lowest sales",
-                "region with lowest sales",
-                "lowest selling region",
-                "bottom region by sales",
-                "worst region by sales",
-                "region with least sales",
-                "region with minimum sales",
-                "minimum sales region",
-                "which region has lowest sales",
-                "which region has the lowest sales",
-            ]
-        ):
-            return "lowest_sales_region"
+                if any(
+                    word in text
+                    for word in [
+                        "lowest",
+                        "least",
+                        "minimum",
+                        "min",
+                        "worst",
+                    ]
+                ):
+                    return "lowest_profit_year"
 
+                return "yearly_profit"
 
-        # ------------------------------------------------------------
-        # HIGHEST PROFIT REGION
-        # ------------------------------------------------------------
+            if any(
+                word in text
+                for word in [
+                    "highest",
+                    "top",
+                    "best",
+                    "maximum",
+                    "max",
+                ]
+            ) and any(
+                word in text
+                for word in [
+                    "sales",
+                    "revenue",
+                ]
+            ):
+                return "highest_revenue_year"
 
-        if any(
-            phrase in text
-            for phrase in [
-                "highest profit region",
-                "region with the highest profit",
-                "region has the highest profit",
-                "region with highest profit",
-                "most profitable region",
-                "top region by profit",
-                "best region by profit",
-                "region with most profit",
-                "region with maximum profit",
-                "maximum profit region",
-                "which region has highest profit",
-                "which region has the highest profit",
-            ]
-        ):
-            return "highest_profit_region"
+            if any(
+                word in text
+                for word in [
+                    "lowest",
+                    "least",
+                    "minimum",
+                    "min",
+                    "worst",
+                ]
+            ) and any(
+                word in text
+                for word in [
+                    "sales",
+                    "revenue",
+                ]
+            ):
+                return "lowest_revenue_year"
 
-
-        # ------------------------------------------------------------
-        # LOWEST PROFIT REGION
-        # ------------------------------------------------------------
-
-        if any(
-            phrase in text
-            for phrase in [
-                "lowest profit region",
-                "region with the lowest profit",
-                "region has the lowest profit",
-                "region with lowest profit",
-                "least profitable region",
-                "bottom region by profit",
-                "worst region by profit",
-                "region with least profit",
-                "region with minimum profit",
-                "minimum profit region",
-                "which region has lowest profit",
-                "which region has the lowest profit",
-                "least profit region",
-            ]
-        ):
-            return "lowest_profit_region"
-
-
-        # ------------------------------------------------------------
-        # HIGHEST ORDERS REGION
-        # ------------------------------------------------------------
-
-        if any(
-            phrase in text
-            for phrase in [
-                "highest orders region",
-                "region with the highest orders",
-                "region has the highest orders",
-                "region with most orders",
-                "top region by orders",
-                "best region by orders",
-                "maximum orders region",
-                "which region has highest orders",
-            ]
-        ):
-            return "highest_orders_region"
-
-
-        # ------------------------------------------------------------
-        # LOWEST ORDERS REGION
-        # ------------------------------------------------------------
-
-        if any(
-            phrase in text
-            for phrase in [
-                "lowest orders region",
-                "region with the lowest orders",
-                "region has the lowest orders",
-                "region with least orders",
-                "bottom region by orders",
-                "worst region by orders",
-                "minimum orders region",
-                "which region has lowest orders",
-            ]
-        ):
-            return "lowest_orders_region"
-
+            return "yearly_revenue"
 
         # ============================================================
-        # MONTHLY NORMAL QUERIES
+        # MONTHLY
         # ============================================================
 
-        # ------------------------------------------------------------
-        # MONTHLY PROFIT
-        # ------------------------------------------------------------
-
         if any(
-            phrase in text
-            for phrase in [
-                "monthly profit",
-                "profit by month",
-                "profit per month",
-                "month wise profit",
-                "month-wise profit",
-                "profit each month",
+            word in text
+            for word in [
+                "month",
+                "monthly",
             ]
         ):
-            return "monthly_profit"
 
+            if "profit" in text:
 
-        # ------------------------------------------------------------
-        # MONTHLY REVENUE / SALES
-        # ------------------------------------------------------------
+                if any(
+                    word in text
+                    for word in [
+                        "highest",
+                        "top",
+                        "best",
+                        "maximum",
+                        "max",
+                    ]
+                ):
+                    return "highest_profit_month"
 
-        if any(
-            phrase in text
-            for phrase in [
-                "monthly revenue",
-                "revenue by month",
-                "revenue per month",
-                "monthly sales",
-                "sales by month",
-                "sales per month",
-                "month wise revenue",
-                "month-wise revenue",
-                "monthly orders",
-                "orders by month",
-                "trend",
-                "over time",
-            ]
-        ):
+                if any(
+                    word in text
+                    for word in [
+                        "lowest",
+                        "least",
+                        "minimum",
+                        "min",
+                        "worst",
+                    ]
+                ):
+                    return "lowest_profit_month"
+
+                return "monthly_profit"
+
+            if any(
+                word in text
+                for word in [
+                    "highest",
+                    "top",
+                    "best",
+                    "maximum",
+                    "max",
+                ]
+            ):
+                return "highest_revenue_month"
+
+            if any(
+                word in text
+                for word in [
+                    "lowest",
+                    "least",
+                    "minimum",
+                    "min",
+                    "worst",
+                ]
+            ):
+                return "lowest_revenue_month"
+
+            if "order" in text:
+                return "monthly_orders"
+
             return "monthly_revenue"
 
+        # ============================================================
+        # REGION + PROFIT
+        # ============================================================
+
+        if "region" in text and "profit" in text:
+
+            if any(
+                word in text
+                for word in [
+                    "highest",
+                    "top",
+                    "best",
+                    "maximum",
+                    "max",
+                    "most",
+                ]
+            ):
+                return "highest_profit_region"
+
+            if any(
+                word in text
+                for word in [
+                    "lowest",
+                    "least",
+                    "minimum",
+                    "min",
+                    "worst",
+                ]
+            ):
+                return "lowest_profit_region"
+
+            return "profit_by_region"
 
         # ============================================================
-        # SUMMARY
+        # REGION + SALES
+        # ============================================================
+
+        if "region" in text and any(
+            word in text
+            for word in [
+                "sales",
+                "revenue",
+            ]
+        ):
+
+            if any(
+                word in text
+                for word in [
+                    "highest",
+                    "top",
+                    "best",
+                    "maximum",
+                    "max",
+                    "most",
+                ]
+            ):
+                return "highest_sales_region"
+
+            if any(
+                word in text
+                for word in [
+                    "lowest",
+                    "least",
+                    "minimum",
+                    "min",
+                    "worst",
+                ]
+            ):
+                return "lowest_sales_region"
+
+            return "sales_by_region"
+
+        # ============================================================
+        # REGION + ORDERS
+        # ============================================================
+
+        if "region" in text and "order" in text:
+
+            if any(
+                word in text
+                for word in [
+                    "highest",
+                    "top",
+                    "most",
+                    "maximum",
+                    "max",
+                ]
+            ):
+                return "highest_orders_region"
+
+            if any(
+                word in text
+                for word in [
+                    "lowest",
+                    "least",
+                    "minimum",
+                    "min",
+                ]
+            ):
+                return "lowest_orders_region"
+
+            return "orders_by_region"
+
+        # ============================================================
+        # REGION + CUSTOMER
+        # ============================================================
+
+        if "region" in text and "customer" in text:
+            return "customers_by_region"
+
+        # ============================================================
+        # CATEGORY + PROFIT
+        # ============================================================
+
+        if "category" in text and "profit" in text:
+
+            if any(
+                word in text
+                for word in [
+                    "highest",
+                    "top",
+                    "best",
+                    "maximum",
+                    "max",
+                    "most",
+                ]
+            ):
+                return "highest_profit_category"
+
+            if any(
+                word in text
+                for word in [
+                    "lowest",
+                    "least",
+                    "minimum",
+                    "min",
+                    "worst",
+                ]
+            ):
+                return "lowest_profit_category"
+
+            return "profit_by_category"
+
+        # ============================================================
+        # CATEGORY + SALES
+        # ============================================================
+
+        if "category" in text and any(
+            word in text
+            for word in [
+                "sales",
+                "revenue",
+            ]
+        ):
+
+            if any(
+                word in text
+                for word in [
+                    "highest",
+                    "top",
+                    "best",
+                    "maximum",
+                    "max",
+                    "most",
+                ]
+            ):
+                return "highest_sales_category"
+
+            if any(
+                word in text
+                for word in [
+                    "lowest",
+                    "least",
+                    "minimum",
+                    "min",
+                    "worst",
+                ]
+            ):
+                return "lowest_sales_category"
+
+            return "sales_by_category"
+
+        # ============================================================
+        # CATEGORY + ORDERS
+        # ============================================================
+
+        if "category" in text and "order" in text:
+
+            if any(
+                word in text
+                for word in [
+                    "highest",
+                    "top",
+                    "most",
+                    "maximum",
+                    "max",
+                ]
+            ):
+                return "highest_orders_category"
+
+            if any(
+                word in text
+                for word in [
+                    "lowest",
+                    "least",
+                    "minimum",
+                    "min",
+                ]
+            ):
+                return "lowest_orders_category"
+
+            return "orders_by_category"
+
+        # ============================================================
+        # CATEGORY + QUANTITY
+        # ============================================================
+
+        if "category" in text and "quantity" in text:
+            return "quantity_by_category"
+
+        # ============================================================
+        # SUBCATEGORY
         # ============================================================
 
         if any(
-            word in text
-            for word in [
-                "summary",
-                "overview",
-                "overall",
-                "dashboard",
-                "performance",
+            phrase in text
+            for phrase in [
+                "sub category",
+                "subcategory",
+                "sub-category",
             ]
         ):
-            return "summary"
 
+            if "profit" in text:
+                if any(
+                    word in text
+                    for word in [
+                        "highest",
+                        "top",
+                        "best",
+                        "maximum",
+                        "max",
+                    ]
+                ):
+                    return "highest_profit_subcategory"
+
+                if any(
+                    word in text
+                    for word in [
+                        "lowest",
+                        "least",
+                        "minimum",
+                        "min",
+                    ]
+                ):
+                    return "lowest_profit_subcategory"
+
+                return "profit_by_subcategory"
+
+            if any(
+                word in text
+                for word in [
+                    "highest",
+                    "top",
+                    "best",
+                    "maximum",
+                    "max",
+                ]
+            ):
+                return "highest_sales_subcategory"
+
+            if any(
+                word in text
+                for word in [
+                    "lowest",
+                    "least",
+                    "minimum",
+                    "min",
+                ]
+            ):
+                return "lowest_sales_subcategory"
+
+            return "sales_by_subcategory"
 
         # ============================================================
-        # CATEGORY NORMAL
+        # DISCOUNT
+        # ============================================================
+
+        if "discount" in text:
+
+            return "average_discount"
+
+        # ============================================================
+        # PROFIT MARGIN
         # ============================================================
 
         if any(
-            word in text
-            for word in [
-                "category",
-                "categories",
-                "product category",
-                "product categories",
+            phrase in text
+            for phrase in [
+                "profit margin",
+                "margin percentage",
+                "profit percentage",
             ]
         ):
-            return "categories"
-
+            return "profit_margin"
 
         # ============================================================
-        # REGION NORMAL
+        # AVERAGE ORDER VALUE
         # ============================================================
 
         if any(
-            word in text
-            for word in [
-                "region",
-                "regions",
-                "regional",
-                "state",
-                "country",
-                "location",
+            phrase in text
+            for phrase in [
+                "average order value",
+                "average revenue per order",
+                "average sales per order",
             ]
         ):
-            return "regions"
+            return "average_order_value"
 
+        # ============================================================
+        # AVERAGE PROFIT PER ORDER
+        # ============================================================
+
+        if any(
+            phrase in text
+            for phrase in [
+                "average profit per order",
+                "profit per order",
+            ]
+        ):
+            return "average_profit_per_order"
+
+        # ============================================================
+        # QUANTITY
+        # ============================================================
+
+        if any(
+            phrase in text
+            for phrase in [
+                "quantity sold",
+                "total quantity",
+                "units sold",
+                "items sold",
+            ]
+        ):
+            return "total_quantity"
 
         # ============================================================
         # ORDERS
         # ============================================================
 
         if any(
-            word in text
-            for word in [
-                "order",
-                "orders",
-                "order count",
+            phrase in text
+            for phrase in [
+                "total orders",
                 "number of orders",
+                "how many orders",
+                "order count",
             ]
         ):
-            return "orders"
-
+            return "total_orders"
 
         # ============================================================
         # CUSTOMERS
         # ============================================================
 
         if any(
-            word in text
-            for word in [
-                "customer",
-                "customers",
+            phrase in text
+            for phrase in [
+                "total customers",
                 "number of customers",
                 "customer count",
+                "how many customers",
             ]
         ):
-            return "customers"
-
+            return "total_customers"
 
         # ============================================================
-        # PROFIT
+        # TOTAL PROFIT
         # ============================================================
 
         if any(
-            word in text
-            for word in [
-                "profit",
-                "profits",
-                "profitable",
-                "profitability",
-                "margin",
+            phrase in text
+            for phrase in [
+                "total profit",
+                "overall profit",
+                "profit total",
             ]
         ):
-            return "profit"
-
+            return "total_profit"
 
         # ============================================================
-        # SALES
+        # TOTAL SALES / REVENUE
         # ============================================================
 
         if any(
-            word in text
-            for word in [
-                "sales",
-                "sale",
-                "revenue",
-                "income",
-                "selling",
+            phrase in text
+            for phrase in [
+                "total sales",
+                "total revenue",
+                "overall sales",
+                "overall revenue",
+                "sales total",
             ]
         ):
-            return "sales"
+            return "total_revenue"
 
+        # ============================================================
+        # SIMPLE SALES / REVENUE
+        # ============================================================
+
+        if text in {
+            "sales",
+            "revenue",
+            "total",
+            "get sales",
+            "get revenue",
+            "show sales",
+            "show revenue",
+        }:
+            return "total_revenue"
+
+        # ============================================================
+        # SIMPLE PROFIT
+        # ============================================================
+
+        if text in {
+            "profit",
+            "get profit",
+            "show profit",
+        }:
+            return "total_profit"
 
         # ============================================================
         # DEFAULT
         # ============================================================
 
-        return "summary"
+        return "total_revenue"
 
 
 query_agent = QueryAgent()
