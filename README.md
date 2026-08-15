@@ -885,7 +885,8 @@ semantic-layer/
 Run:
 
 ```bash
-npm install
+docker compose up -d
+docker compose ps
 ```
 
 Then start Cube according to the project's Cube configuration.
@@ -1080,10 +1081,10 @@ must be stored in environment variables and excluded from Git.
 | Name    | Role                                 |
 | ------- | ------------------------------------ |
 | Sreeja  | Team Lead & Data Warehouse Developer |
-| Venkat  | Backend Developer                    |
+| Venkat  | Backend & AI Agent Developer         |
 | Ishita  | Frontend Developer                   |
 | Vijay   | Semantic Layer Developer             |
-| Mehatab | AI Agent Developer                   |
+
 
 ---
 
@@ -1156,13 +1157,13 @@ Axlero Learning | IntelleQ Academy Internship Program
 
 The project provided practical experience in:
 
-Data Engineering
-Data Warehousing
-Business Intelligence
-Artificial Intelligence
-Backend Development
-Frontend Development
-Semantic Layer Design
+Data Engineering,
+Data Warehousing,
+Business Intelligence,
+Artificial Intelligence,
+Backend Development,
+Frontend Development,
+Semantic Layer Design, 
 Full-Stack Development
 
 ---
