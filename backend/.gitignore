@@ -1,0 +1,28 @@
+# Virtual environment
+venv/
+backend/venv/
+
+# Python cache
+__pycache__/
+*.pyc
+*.pyo
+
+# Environment variables
+.env
+.env.*
+
+# Database files
+*.db
+*.sqlite
+*.sqlite3
+
+# Logs
+logs/
+backend/logs/
+
+# IDE
+.vscode/
+
+# OS files
+.DS_Store
+Thumbs.db

@@ -1,86 +1,114 @@
 "use client";
 
-import { useState } from "react";
+import {
+  useState,
+  KeyboardEvent,
+} from "react";
 
-export default function ChatInput() {
-  const [message, setMessage] = useState("");
+interface ChatInputProps {
+  onSend: (message: string) => void;
+  disabled?: boolean;
+}
 
-  function handleSend() {
-    if (message.trim() === "") return;
+export default function ChatInput({
+  onSend,
+  disabled = false,
+}: ChatInputProps) {
+  const [message, setMessage] =
+    useState("");
 
-    alert("Message Sent: " + message);
+  function sendMessage() {
+    const trimmed =
+      message.trim();
 
+    if (!trimmed || disabled) {
+      return;
+    }
+
+    onSend(trimmed);
     setMessage("");
   }
 
+  function handleKeyDown(
+    event: KeyboardEvent<HTMLInputElement>
+  ) {
+    if (
+      event.key === "Enter" &&
+      !event.shiftKey
+    ) {
+      event.preventDefault();
+      sendMessage();
+    }
+  }
+
   return (
-    <div
-      style={{
-        display: "flex",
-        alignItems: "center",
-        gap: "10px",
-        padding: "20px",
-        background: "#ffffff",
-        borderTop: "1px solid #ddd",
-      }}
-    >
-      {/* File Upload Button */}
-
-      <button
-        style={{
-          padding: "10px 14px",
-          borderRadius: "8px",
-          border: "1px solid #ccc",
-          cursor: "pointer",
-        }}
-      >
-        📎
-      </button>
-
-      {/* Voice Button */}
-
-      <button
-        style={{
-          padding: "10px 14px",
-          borderRadius: "8px",
-          border: "1px solid #ccc",
-          cursor: "pointer",
-        }}
-      >
-        🎤
-      </button>
-
-      {/* Input */}
-
+    <div style={styles.container}>
       <input
         type="text"
-        placeholder="Ask a business question..."
         value={message}
-        onChange={(e) => setMessage(e.target.value)}
-        style={{
-          flex: 1,
-          padding: "14px",
-          borderRadius: "10px",
-          border: "1px solid #ccc",
-          fontSize: "16px",
-        }}
+        onChange={(event) =>
+          setMessage(event.target.value)
+        }
+        onKeyDown={handleKeyDown}
+        placeholder="Ask about your business data..."
+        disabled={disabled}
+        style={styles.input}
       />
 
-      {/* Send */}
-
       <button
-        onClick={handleSend}
+        type="button"
+        onClick={sendMessage}
+        disabled={
+          disabled ||
+          !message.trim()
+        }
         style={{
-          background: "#2563eb",
-          color: "white",
-          border: "none",
-          padding: "14px 25px",
-          borderRadius: "10px",
-          cursor: "pointer",
+          ...styles.button,
+          opacity:
+            disabled ||
+            !message.trim()
+              ? 0.6
+              : 1,
         }}
       >
-        Send
+        {disabled ? "..." : "Send"}
       </button>
     </div>
   );
 }
+
+
+const styles: {
+  [key: string]: React.CSSProperties;
+} = {
+  container: {
+    display: "flex",
+    gap: "10px",
+    padding: "15px",
+    borderTop: "1px solid #e5eaf0",
+    background: "#ffffff",
+  },
+
+  input: {
+    flex: 1,
+    height: "46px",
+    border: "1px solid #cbd5e1",
+    borderRadius: "9px",
+    padding: "0 14px",
+    fontSize: "14px",
+    outline: "none",
+    boxSizing: "border-box",
+  },
+
+  button: {
+    height: "46px",
+    padding: "0 22px",
+    border: "none",
+    borderRadius: "9px",
+    background: "#2563eb",
+    color: "#ffffff",
+    fontSize: "14px",
+    fontWeight: "600",
+    cursor: "pointer",
+  },
+};

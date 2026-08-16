@@ -1,0 +1,95 @@
+cubes:
+  - name: sales
+    sql_table: public.fact_sales
+
+    dimensions:
+      - name: row_id
+        sql: row_id
+        type: number
+        primary_key: true
+
+      - name: order_id
+        sql: order_id
+        type: string
+
+      - name: customer_id
+        sql: customer_id
+        type: string
+
+      - name: product_id
+        sql: product_id
+        type: string
+
+      - name: region
+        sql: region
+        type: string
+
+      - name: category
+        sql: category
+        type: string
+
+      - name: sub_category
+        sql: sub_category
+        type: string
+
+      - name: order_date
+        sql: order_date
+        type: time
+
+      - name: ship_date
+        sql: ship_date
+        type: time
+
+      - name: quantity
+        sql: quantity
+        type: number
+
+      - name: discount
+        sql: discount
+        type: number
+
+    measures:
+      - name: revenue
+        sql: sales
+        type: sum
+        description: "Total sales revenue"
+
+      - name: profit
+        sql: profit
+        type: sum
+        description: "Total profit"
+
+      - name: orders
+        sql: order_id
+        type: count_distinct
+        description: "Number of unique orders"
+
+      - name: customers
+        sql: customer_id
+        type: count_distinct
+        description: "Number of unique customers"
+
+      - name: quantity_sold
+        sql: quantity
+        type: sum
+        description: "Total quantity sold"
+
+      - name: average_discount
+        sql: discount
+        type: avg
+        description: "Average discount"
+
+      - name: profit_margin
+        sql: "100.0 * {profit} / NULLIF({revenue}, 0)"
+        type: number
+        description: "Profit margin percentage"
+
+      - name: average_order_value
+        sql: "{revenue} / NULLIF({orders}, 0)"
+        type: number
+        description: "Average revenue per order"
+
+      - name: average_profit_per_order
+        sql: "{profit} / NULLIF({orders}, 0)"
+        type: number
+        description: "Average profit per order"
