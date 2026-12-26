@@ -5,35 +5,41 @@
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>MetricMind — AI-Powered Semantic Business Intelligence</title>
 <meta name="description" content="MetricMind turns the Global Superstore dataset into answers, charts and findings. Ask about sales, profit, regions, categories and customers." />
-<meta name="theme-color" content="#070b16" />
+<meta name="theme-color" content="#F6F3EC" />
 <meta property="og:type" content="website" />
 <meta property="og:title" content="MetricMind — AI-Powered Semantic Business Intelligence" />
 <meta property="og:description" content="Ask business questions in plain English and get answers from real data: $2.30M sales, $286K profit, 5,009 orders." />
 <meta name="author" content="MetricMind Team" />
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='24' fill='%236366f1'/%3E%3Crect x='24' y='52' width='12' height='26' rx='3' fill='white'/%3E%3Crect x='44' y='38' width='12' height='40' rx='3' fill='white'/%3E%3Crect x='64' y='24' width='12' height='54' rx='3' fill='white'/%3E%3C/svg%3E" />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%23101828'/%3E%3Crect x='24' y='54' width='11' height='24' rx='2' fill='%23F6F3EC'/%3E%3Crect x='44' y='40' width='11' height='38' rx='2' fill='%23F6F3EC'/%3E%3Crect x='64' y='26' width='11' height='52' rx='2' fill='%230E7A5F'/%3E%3C/svg%3E" />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-<link href="https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
 <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
 
-<header class="nav" id="nav">
-  <div class="wrap nav-inner">
+<header class="topbar" id="nav">
+  <div class="wrap topbar-inner">
     <a class="brand" href="#top" aria-label="MetricMind home">
       <span class="brand-mark" aria-hidden="true">
         <svg viewBox="0 0 24 24"><rect x="3" y="12" width="4" height="8" rx="1"/><rect x="10" y="7" width="4" height="13" rx="1"/><rect x="17" y="3" width="4" height="17" rx="1"/></svg>
       </span>
-      <span class="brand-text">Metric<span>Mind</span></span>
+      <span class="brand-name">MetricMind</span>
+      <span class="brand-tag">Semantic BI</span>
     </a>
     <nav class="nav-links" aria-label="Main">
-      <a href="#overview">Overview</a>
-      <a href="#ask">Ask AI</a>
-      <a href="#analytics">Analytics</a>
-      <a href="#report">Report</a>
-      <a href="#how">How it works</a>
-      <a class="nav-cta" href="https://github.com/sreejagubbala/metric-mind" target="_blank" rel="noopener">GitHub</a>
+      <a href="#overview"><i>01</i>Overview</a>
+      <a href="#ask"><i>02</i>Ask</a>
+      <a href="#analytics"><i>03</i>Analytics</a>
+      <a href="#report"><i>04</i>Report</a>
+      <a href="#how"><i>05</i>Stack</a>
     </nav>
+    <div class="topbar-actions">
+      <a class="btn btn-ink btn-sm" href="https://github.com/sreejagubbala/metric-mind" target="_blank" rel="noopener">
+        GitHub
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8"/></svg>
+      </a>
+    </div>
   </div>
 </header>
 
@@ -41,65 +47,63 @@
 
   <!-- ============ HERO ============ -->
   <section class="hero">
-    <div class="orb orb-a" aria-hidden="true"></div>
-    <div class="orb orb-b" aria-hidden="true"></div>
-    <div class="hero-grid-bg" aria-hidden="true"></div>
-    <div class="wrap hero-wrap">
+    <div class="wrap hero-grid">
       <div class="hero-copy">
-        <p class="pill"><span class="dot"></span> AI-powered semantic business intelligence</p>
-        <h1>Ask your business data <span class="grad">anything.</span></h1>
+        <p class="kicker"><span class="kicker-line"></span> MetricMind · AI-powered semantic BI</p>
+        <h1>Ask your data.<br /><em>Get the answer.</em></h1>
         <p class="lede">
-          MetricMind turns the Global Superstore dataset into answers, charts and
-          findings. Ask about sales, profit, regions, categories, customers or
-          discounts, and get numbers you can trust from the real data.
+          MetricMind turns 9,994 Global Superstore order lines into answers,
+          charts and findings. Type a question in plain English. The semantic
+          layer picks the metric and returns the number.
         </p>
         <div class="hero-actions">
-          <a class="btn btn-primary" href="#ask">
-            Ask MetricMind
+          <a class="btn btn-ink" href="#ask">
+            Open the workspace
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
           </a>
-          <a class="btn btn-ghost" href="#analytics">Explore the analytics</a>
+          <a class="btn btn-line" href="#analytics">See the charts</a>
         </div>
-        <ul class="hero-meta">
-          <li>9,994 order lines</li>
-          <li>5,009 orders</li>
-          <li>793 customers</li>
-          <li>1,862 products</li>
-          <li>Jan 2014 – Dec 2017</li>
-        </ul>
+        <dl class="hero-facts">
+          <div><dt>Period</dt><dd>2014 — 2017</dd></div>
+          <div><dt>Customers</dt><dd>793</dd></div>
+          <div><dt>Products</dt><dd>1,862</dd></div>
+          <div><dt>Order lines</dt><dd>9,994</dd></div>
+        </dl>
       </div>
 
-      <aside class="ask-preview" aria-label="Example MetricMind answer">
-        <div class="preview-head">
-          <span class="status-dot"></span> MetricMind AI
-          <span class="preview-tag">live demo</span>
+      <aside class="brief-card" aria-label="Example MetricMind answer">
+        <div class="brief-top">
+          <span class="brief-label"><span class="brief-dot"></span> Answer preview</span>
+          <span class="brief-tag">Query 01</span>
         </div>
-        <div class="bubble user">Which region has the highest sales?</div>
-        <div class="bubble ai">
-          <p><strong>West</strong> leads with <b>$725,457.82</b> — 31.6% of total sales.</p>
-          <div class="mini-bars" aria-hidden="true">
-            <div><span>West</span><i style="--w:100%"></i><em>$725.5K</em></div>
-            <div><span>East</span><i style="--w:93.6%"></i><em>$678.8K</em></div>
-            <div><span>Central</span><i style="--w:69.1%"></i><em>$501.2K</em></div>
-            <div><span>South</span><i style="--w:54%"></i><em>$391.7K</em></div>
-          </div>
+        <p class="brief-q">“Which region has the highest sales?”</p>
+        <p class="brief-a">
+          <strong>West</strong> leads with <b>$725,457.82</b>
+          <span>31.6% of total sales</span>
+        </p>
+        <div class="brief-bars" aria-hidden="true">
+          <div><span>West</span><i style="--w:100%"></i><em>$725.5K</em></div>
+          <div><span>East</span><i style="--w:93.6%"></i><em>$678.8K</em></div>
+          <div><span>Central</span><i style="--w:69.1%"></i><em>$501.2K</em></div>
+          <div><span>South</span><i style="--w:54%"></i><em>$391.7K</em></div>
+        </div>
+        <div class="brief-foot">
+          <span>Source: clean_global_superstore.csv</span>
+          <span>9,994 rows</span>
         </div>
       </aside>
     </div>
   </section>
 
-  <!-- ============ OVERVIEW ============ -->
-  <section class="section" id="overview">
+  <!-- ============ OVERVIEW BAND ============ -->
+  <section class="kpi-band" id="overview">
     <div class="wrap">
-      <div class="section-head">
+      <div class="band-head">
         <div>
-          <p class="eyebrow"><span>01</span> Overview</p>
-          <h2>The whole business, <span class="grad">at a glance</span></h2>
+          <p class="eyebrow light"><span>01</span> Overview</p>
+          <h2>Four years of orders, <em>one glance.</em></h2>
         </div>
-        <p class="section-note">
-          Every number on this page is calculated from the cleaned
-          <code>clean_global_superstore.csv</code> file in the repository.
-        </p>
+        <p class="band-note">Every number is calculated from the cleaned Global Superstore dataset in the repository.</p>
       </div>
 
       <div class="kpi-grid">
@@ -108,22 +112,22 @@
           <strong class="kpi-value" id="kpiSales">$2,297,200.86</strong>
           <span class="kpi-note">Across 9,994 order lines</span>
         </article>
-        <article class="kpi-card kpi-green">
+        <article class="kpi-card">
           <span class="kpi-tag">Total profit</span>
           <strong class="kpi-value" id="kpiProfit">$286,397.02</strong>
           <span class="kpi-note">12.47% profit margin</span>
         </article>
-        <article class="kpi-card kpi-amber">
+        <article class="kpi-card">
           <span class="kpi-tag">Profit margin</span>
           <strong class="kpi-value" id="kpiMargin">12.47%</strong>
           <span class="kpi-note">Profit divided by sales</span>
         </article>
-        <article class="kpi-card kpi-cyan">
+        <article class="kpi-card">
           <span class="kpi-tag">Orders</span>
           <strong class="kpi-value" id="kpiOrders">5,009</strong>
           <span class="kpi-note">$458.61 average order value</span>
         </article>
-        <article class="kpi-card kpi-violet">
+        <article class="kpi-card">
           <span class="kpi-tag">Items sold</span>
           <strong class="kpi-value" id="kpiQuantity">37,873</strong>
           <span class="kpi-note">15.62% average discount</span>
@@ -132,13 +136,13 @@
     </div>
   </section>
 
-  <!-- ============ ASK ============ -->
+  <!-- ============ ASK WORKSPACE ============ -->
   <section class="section" id="ask">
     <div class="wrap">
       <div class="section-head">
         <div>
           <p class="eyebrow"><span>02</span> Ask MetricMind</p>
-          <h2>Type a question. <span class="grad">Read the answer.</span></h2>
+          <h2>Type a question. <em>Read the answer.</em></h2>
         </div>
         <p class="section-note">
           Ask in plain English. MetricMind matches your question to a trusted
@@ -146,47 +150,80 @@
         </p>
       </div>
 
-      <div class="chat-shell">
-        <div class="chat-log" id="chatLog" aria-live="polite">
-          <div class="msg ai">
-            <span class="msg-avatar" aria-hidden="true">M</span>
-            <div class="msg-body">
-              <p>Hello! I am MetricMind AI. Ask me about sales, profit, orders, customers, products, regions or discounts. You can tap a suggestion below to start.</p>
+      <div class="workspace">
+        <aside class="ws-side" aria-label="Example questions">
+          <p class="ws-side-title">Example questions</p>
+          <div class="prompt-list" id="chatSuggest">
+            <div class="prompt-group">
+              <span class="prompt-group-title">Revenue</span>
+              <button type="button">What is total sales?</button>
+              <button type="button">Show sales by region</button>
+              <button type="button">Monthly revenue trend</button>
+            </div>
+            <div class="prompt-group">
+              <span class="prompt-group-title">Profit &amp; risk</span>
+              <button type="button">What is the total profit?</button>
+              <button type="button">How does discount affect profit?</button>
+              <button type="button">Which month has the least profit?</button>
+            </div>
+            <div class="prompt-group">
+              <span class="prompt-group-title">Customers &amp; products</span>
+              <button type="button">Top 10 customers by sales</button>
+              <button type="button">Top 10 best-selling products</button>
+              <button type="button">Which category has the highest profit?</button>
+            </div>
+            <div class="prompt-group">
+              <span class="prompt-group-title">Summary</span>
+              <button type="button">Summarize this business</button>
             </div>
           </div>
-        </div>
+          <div class="ws-side-foot">
+            <span class="ws-live-dot"></span> Runs in your browser · no API key
+          </div>
+        </aside>
 
-        <div class="chat-suggest" id="chatSuggest" aria-label="Suggested questions">
-          <button type="button">What is the total profit?</button>
-          <button type="button">Show sales by region</button>
-          <button type="button">Monthly revenue trend</button>
-          <button type="button">Top 10 customers by sales</button>
-          <button type="button">Which category has the highest profit?</button>
-          <button type="button">How does discount affect profit?</button>
-          <button type="button">Which month has the least profit?</button>
-          <button type="button">Summarize this business</button>
-        </div>
+        <div class="ws-main">
+          <div class="ws-top">
+            <span class="ws-avatar" aria-hidden="true">M</span>
+            <div class="ws-top-text">
+              <strong>MetricMind AI</strong>
+              <span>Semantic layer · Global Superstore</span>
+            </div>
+            <span class="ws-live">Live</span>
+          </div>
 
-        <form class="chat-form" id="chatForm" autocomplete="off">
-          <label class="sr-only" for="chatInput">Ask a question about the data</label>
-          <input id="chatInput" name="question" type="text" placeholder="Ask about sales, profit, regions, customers…" maxlength="200" />
-          <button type="submit" class="btn btn-primary" id="chatSend">Ask</button>
-        </form>
-        <p class="chat-note">
-          This hosted demo runs the answers in your browser on the real
-          Global Superstore dataset. No API key or server is needed.
-        </p>
+          <div class="chat-log" id="chatLog" aria-live="polite">
+            <div class="msg ai">
+              <span class="msg-avatar" aria-hidden="true">M</span>
+              <div class="msg-body">
+                <p>Hello! I am MetricMind AI. Ask me about sales, profit, orders, customers, products, regions or discounts. Pick an example question on the left, or type your own below.</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="ws-input">
+            <form class="chat-form" id="chatForm" autocomplete="off">
+              <label class="sr-only" for="chatInput">Ask a question about the data</label>
+              <input id="chatInput" name="question" type="text" placeholder="Ask about sales, profit, regions, customers…" maxlength="200" />
+              <button type="submit" class="btn btn-ink" id="chatSend">
+                Ask
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+              </button>
+            </form>
+            <p class="chat-note">Answers run in your browser on the real dataset. The hosted demo matches questions to known metric patterns; it does not call an LLM.</p>
+          </div>
+        </div>
       </div>
     </div>
   </section>
 
   <!-- ============ ANALYTICS ============ -->
-  <section class="section" id="analytics">
+  <section class="section section-alt" id="analytics">
     <div class="wrap">
       <div class="section-head">
         <div>
           <p class="eyebrow"><span>03</span> Analytics</p>
-          <h2>Charts that carry <span class="grad">the numbers</span></h2>
+          <h2>Charts that carry <em>the numbers.</em></h2>
         </div>
         <p class="section-note">
           The same views the Semantic Layer serves to the dashboard: sales,
@@ -195,49 +232,49 @@
       </div>
 
       <div class="charts-grid">
-        <article class="chart-card">
-          <div class="chart-head"><h3>Sales by Region</h3><p>Regional sales performance</p></div>
+        <article class="chart-card col-7">
+          <div class="chart-head"><span class="chart-no">01</span><div><h3>Sales by Region</h3><p>Regional sales performance</p></div></div>
           <div class="chart-box"><canvas id="chartRegionSales" data-chart="regionSales" aria-label="Bar chart of sales by region" role="img"></canvas></div>
         </article>
-        <article class="chart-card">
-          <div class="chart-head"><h3>Profit by Region</h3><p>Regional profit performance</p></div>
-          <div class="chart-box"><canvas id="chartRegionProfit" data-chart="regionProfit" aria-label="Bar chart of profit by region" role="img"></canvas></div>
-        </article>
-        <article class="chart-card">
-          <div class="chart-head"><h3>Sales by Category</h3><p>Category share of sales</p></div>
+        <article class="chart-card col-5">
+          <div class="chart-head"><span class="chart-no">02</span><div><h3>Sales by Category</h3><p>Category share of sales</p></div></div>
           <div class="chart-box"><canvas id="chartCategorySales" data-chart="categorySales" aria-label="Doughnut chart of sales by category" role="img"></canvas></div>
         </article>
-        <article class="chart-card">
-          <div class="chart-head"><h3>Profit by Category</h3><p>Where the margin comes from</p></div>
+        <article class="chart-card col-5">
+          <div class="chart-head"><span class="chart-no">03</span><div><h3>Profit by Region</h3><p>Regional profit performance</p></div></div>
+          <div class="chart-box"><canvas id="chartRegionProfit" data-chart="regionProfit" aria-label="Bar chart of profit by region" role="img"></canvas></div>
+        </article>
+        <article class="chart-card col-7">
+          <div class="chart-head"><span class="chart-no">04</span><div><h3>Profit by Category</h3><p>Where the margin comes from</p></div></div>
           <div class="chart-box"><canvas id="chartCategoryProfit" data-chart="categoryProfit" aria-label="Bar chart of profit by category" role="img"></canvas></div>
         </article>
-        <article class="chart-card wide">
-          <div class="chart-head"><h3>Monthly Sales and Profit</h3><p>48 months, January 2014 to December 2017</p></div>
+        <article class="chart-card col-12">
+          <div class="chart-head"><span class="chart-no">05</span><div><h3>Monthly Sales and Profit</h3><p>48 months, January 2014 to December 2017</p></div></div>
           <div class="chart-box tall"><canvas id="chartMonthly" data-chart="monthly" aria-label="Line chart of monthly sales and profit" role="img"></canvas></div>
         </article>
-        <article class="chart-card">
-          <div class="chart-head"><h3>Sales by Segment</h3><p>Consumer, Corporate and Home Office</p></div>
+        <article class="chart-card col-5">
+          <div class="chart-head"><span class="chart-no">06</span><div><h3>Sales by Segment</h3><p>Consumer, Corporate and Home Office</p></div></div>
           <div class="chart-box"><canvas id="chartSegment" data-chart="segment" aria-label="Doughnut chart of sales by segment" role="img"></canvas></div>
         </article>
-        <article class="chart-card">
-          <div class="chart-head"><h3>Orders by Category</h3><p>Unique orders per category</p></div>
+        <article class="chart-card col-7">
+          <div class="chart-head"><span class="chart-no">07</span><div><h3>Orders by Category</h3><p>Unique orders per category</p></div></div>
           <div class="chart-box"><canvas id="chartCategoryOrders" data-chart="categoryOrders" aria-label="Bar chart of orders by category" role="img"></canvas></div>
         </article>
-        <article class="chart-card wide">
-          <div class="chart-head"><h3>Top 10 Customers by Sales</h3><p>Highest-value accounts</p></div>
+        <article class="chart-card col-12">
+          <div class="chart-head"><span class="chart-no">08</span><div><h3>Top 10 Customers by Sales</h3><p>Highest-value accounts</p></div></div>
           <div class="chart-box xtall"><canvas id="chartTopCustomers" data-chart="topCustomers" aria-label="Horizontal bar chart of top 10 customers" role="img"></canvas></div>
         </article>
-        <article class="chart-card wide">
-          <div class="chart-head"><h3>Top 10 Products by Sales</h3><p>Best-selling products</p></div>
+        <article class="chart-card col-12">
+          <div class="chart-head"><span class="chart-no">09</span><div><h3>Top 10 Products by Sales</h3><p>Best-selling products</p></div></div>
           <div class="chart-box xtall"><canvas id="chartTopProducts" data-chart="topProducts" aria-label="Horizontal bar chart of top 10 products" role="img"></canvas></div>
         </article>
-        <article class="chart-card">
-          <div class="chart-head"><h3>Profit by Discount Band</h3><p>Discounts above 20% lose money</p></div>
+        <article class="chart-card col-5">
+          <div class="chart-head"><span class="chart-no">10</span><div><h3>Profit by Discount Band</h3><p>Discounts above 20% lose money</p></div></div>
           <div class="chart-box"><canvas id="chartDiscount" data-chart="discount" aria-label="Bar chart of profit by discount band" role="img"></canvas></div>
         </article>
-        <article class="chart-card wide">
-          <div class="chart-head"><h3>Sales vs Profit</h3><p>400 sampled order lines</p></div>
-          <div class="chart-box tall"><canvas id="chartScatter" data-chart="scatter" aria-label="Scatter chart of sales versus profit" role="img"></canvas></div>
+        <article class="chart-card col-7">
+          <div class="chart-head"><span class="chart-no">11</span><div><h3>Sales vs Profit</h3><p>400 sampled order lines</p></div></div>
+          <div class="chart-box"><canvas id="chartScatter" data-chart="scatter" aria-label="Scatter chart of sales versus profit" role="img"></canvas></div>
         </article>
       </div>
     </div>
@@ -249,7 +286,7 @@
       <div class="section-head">
         <div>
           <p class="eyebrow"><span>04</span> Report</p>
-          <h2>What the data <span class="grad">is telling you</span></h2>
+          <h2>What the data <em>is telling you.</em></h2>
         </div>
         <p class="section-note">
           Six findings generated from the dataset. Use them as the starting
@@ -260,13 +297,13 @@
     </div>
   </section>
 
-  <!-- ============ HOW IT WORKS ============ -->
-  <section class="section" id="how">
+  <!-- ============ STACK ============ -->
+  <section class="section section-alt" id="how">
     <div class="wrap">
-      <div class="how-card">
+      <div class="how-panel">
         <div class="how-copy">
           <p class="eyebrow"><span>05</span> How it works</p>
-          <h2>The full stack behind <span class="grad">the answers</span></h2>
+          <h2>The full stack behind <em>the answers.</em></h2>
           <p>
             MetricMind is a team project. Raw data is loaded into PostgreSQL,
             cleaned by dbt models, published through a Cube.dev semantic layer,
@@ -279,18 +316,18 @@
             full code for every layer is on GitHub.
           </p>
           <div class="how-actions">
-            <a class="btn btn-primary" href="https://github.com/sreejagubbala/metric-mind" target="_blank" rel="noopener">
+            <a class="btn btn-ink" href="https://github.com/sreejagubbala/metric-mind" target="_blank" rel="noopener">
               View the repository
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8"/></svg>
             </a>
-            <a class="btn btn-ghost" href="#ask">Try a question</a>
+            <a class="btn btn-line" href="#ask">Try a question</a>
           </div>
-          <div class="team">
-            <span><b>Sreeja</b> Team Lead &amp; Data Warehouse</span>
-            <span><b>Venkat</b> Backend &amp; AI Agent</span>
-            <span><b>Ishita</b> Frontend</span>
-            <span><b>Vijay</b> Semantic Layer</span>
-          </div>
+          <dl class="team">
+            <div><dt>Sreeja</dt><dd>Team Lead &amp; Data Warehouse</dd></div>
+            <div><dt>Venkat</dt><dd>Backend &amp; AI Agent</dd></div>
+            <div><dt>Ishita</dt><dd>Frontend</dd></div>
+            <div><dt>Vijay</dt><dd>Semantic Layer</dd></div>
+          </dl>
         </div>
 
         <ol class="pipeline" aria-label="MetricMind data pipeline">
@@ -307,8 +344,16 @@
 
 <footer class="footer">
   <div class="wrap footer-inner">
-    <p>MetricMind — AI-Powered Semantic Business Intelligence.</p>
-    <p class="footer-loc">Global Superstore dataset · <span id="year">2026</span> · <a href="https://github.com/sreejagubbala/metric-mind" target="_blank" rel="noopener">Source on GitHub</a></p>
+    <div class="footer-brand">
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24"><rect x="3" y="12" width="4" height="8" rx="1"/><rect x="10" y="7" width="4" height="13" rx="1"/><rect x="17" y="3" width="4" height="17" rx="1"/></svg>
+      </span>
+      <span>MetricMind — AI-Powered Semantic Business Intelligence</span>
+    </div>
+    <p class="footer-meta">
+      Global Superstore dataset · <span id="year">2026</span> ·
+      <a href="https://github.com/sreejagubbala/metric-mind" target="_blank" rel="noopener">Source on GitHub</a>
+    </p>
   </div>
 </footer>
 

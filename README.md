@@ -36,7 +36,7 @@ Transform Business Data into Actionable Insights using Artificial Intelligence, 
 
 **https://metricmind-4l9r8e.freebuff.site**
 
-A hosted, browser-only demo of MetricMind. It runs the Global Superstore analytics in your browser: KPI cards, ten charts, an **Ask MetricMind** question box and a generated report. It needs no server or API key. The full PostgreSQL → dbt → Cube.dev → FastAPI → AI-agent stack runs locally as described below. See [website/README.md](website/README.md) for details.
+A hosted, browser-only demo of MetricMind. It runs the Global Superstore analytics in your browser: KPI cards, eleven charts, an **Ask MetricMind** question box and a generated report. It needs no server or API key. The full PostgreSQL → dbt → Cube.dev → FastAPI → AI-agent stack runs locally as described below. See [website/README.md](website/README.md) for details.
 
 ---
 

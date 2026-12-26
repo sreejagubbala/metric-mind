@@ -9,13 +9,26 @@
   if (!D) return;
   const S = D.summary;
 
+  /* ---------- theme colours ---------- */
+  const C = {
+    ink: "#101828",
+    green: "#0E7A5F",
+    terracotta: "#D97757",
+    gold: "#E3A008",
+    blue: "#3B6EA5",
+    sage: "#8A9A5B",
+    violet: "#7A6FA8",
+    slate: "#64748B",
+    greenTint: "rgba(14, 122, 95, 0.08)",
+    terraTint: "rgba(217, 119, 87, 0.10)",
+  };
+  const PALETTE = [C.green, C.blue, C.terracotta, C.gold, C.sage, C.violet, "#B45309", C.slate, "#0F766E", "#9A3412", "#475569", "#CA8A04"];
+
   /* ---------- formatting ---------- */
   const fmtMoney = (v) =>
     (v < 0 ? "-" : "") +
     "$" +
     Math.abs(Number(v)).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-  const fmtMoney0 = (v) =>
-    (v < 0 ? "-" : "") + "$" + Math.round(Math.abs(Number(v))).toLocaleString("en-US");
   const fmtInt = (v) => Number(v).toLocaleString("en-US");
   const fmtPct = (v) => Number(v).toFixed(2) + "%";
   const share = (part, whole) => ((part / whole) * 100).toFixed(1) + "%";
@@ -43,9 +56,6 @@
     const t = String(text);
     return t.length > max ? t.slice(0, max - 1).trimEnd() + "…" : t;
   }
-  function escapeHtml(text) {
-    return String(text).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-  }
 
   /* ---------- KPI cards ---------- */
   const setText = (id, text) => {
@@ -60,21 +70,24 @@
   const yearEl = document.getElementById("year");
   if (yearEl) yearEl.textContent = String(new Date().getFullYear());
 
-  /* ---------- nav state ---------- */
+  /* ---------- top bar state ---------- */
   const nav = document.getElementById("nav");
   const onScroll = () => nav && nav.classList.toggle("scrolled", window.scrollY > 12);
   onScroll();
   window.addEventListener("scroll", onScroll, { passive: true });
 
   /* ---------- chart helpers ---------- */
-  const PALETTE = ["#6366f1", "#22d3ee", "#34d399", "#fbbf24", "#fb7185", "#a78bfa", "#38bdf8", "#4ade80", "#f97316", "#f472b6", "#2dd4bf", "#c084fc", "#facc15", "#60a5fa", "#f87171"];
-
   function makeChart(canvas, spec) {
     if (!window.Chart) {
       const note = document.createElement("p");
       note.textContent = "The chart library did not load. The numbers are in the text.";
       canvas.parentNode.appendChild(note);
       return null;
+    }
+    if (window.Chart) {
+      window.Chart.defaults.font.family = "'Inter', system-ui, 'Segoe UI', sans-serif";
+      window.Chart.defaults.font.size = 11;
+      window.Chart.defaults.color = "#667085";
     }
     const circular = spec.type === "doughnut" || spec.type === "pie";
     const valueType = spec.valueType || "money";
@@ -85,10 +98,10 @@
         backgroundColor: ds.backgroundColor || ds.color || PALETTE,
         borderColor: ds.borderColor || "transparent",
         borderWidth: ds.borderWidth != null ? ds.borderWidth : spec.type === "line" ? 3 : 0,
-        borderRadius: ds.borderRadius != null ? ds.borderRadius : 6,
+        borderRadius: ds.borderRadius != null ? ds.borderRadius : spec.type === "bar" ? 4 : 0,
         tension: ds.tension != null ? ds.tension : 0.35,
         fill: ds.fill || false,
-        pointRadius: ds.pointRadius != null ? ds.pointRadius : spec.type === "line" ? 2 : 3,
+        pointRadius: ds.pointRadius != null ? ds.pointRadius : spec.type === "line" ? 0 : 3,
         pointHoverRadius: 5,
         pointBackgroundColor: ds.pointBackgroundColor || ds.borderColor || ds.color,
       };
@@ -109,25 +122,30 @@
         legend: {
           display: showLegend,
           position: "bottom",
-          labels: { color: "#cbd5e1", usePointStyle: true, boxWidth: 9, boxHeight: 9, padding: 16, font: { size: 12 } },
+          labels: { color: "#3B4657", usePointStyle: true, boxWidth: 9, boxHeight: 9, padding: 16, font: { size: 12 } },
         },
         tooltip: {
-          backgroundColor: "#0b1222",
-          borderColor: "rgba(148,163,184,0.3)",
+          backgroundColor: C.ink,
+          borderColor: C.ink,
           borderWidth: 1,
-          titleColor: "#e2e8f0",
-          bodyColor: "#cbd5e1",
+          titleColor: "#FFFFFF",
+          bodyColor: "#E4E7EC",
           padding: 10,
+          cornerRadius: 8,
           callbacks: {
             label: (ctx) => {
               if (spec.type === "scatter") {
                 return "Sales " + fmtMoney(ctx.parsed.x) + " · Profit " + fmtMoney(ctx.parsed.y);
               }
               const label = ctx.dataset.label ? ctx.dataset.label + ": " : circular ? ctx.label + ": " : "";
-              let out = label + formatValue(ctx.parsed.y != null && !circular ? ctx.parsed[spec.horizontal ? "x" : "y"] : ctx.parsed, valueType);
+              let out;
               if (circular) {
+                out = label + formatValue(ctx.parsed, valueType);
                 const total = ctx.dataset.data.reduce((a, b) => a + b, 0);
                 out += " (" + ((ctx.parsed / total) * 100).toFixed(1) + "%)";
+              } else {
+                const value = ctx.parsed[spec.horizontal ? "x" : "y"];
+                out = label + formatValue(value, valueType);
               }
               return out;
             },
@@ -139,19 +157,19 @@
     if (circular) {
       options.cutout = "62%";
     } else {
-      const valueAxisTicks = (axis) => ({
-        color: "#94a3b8",
+      const valueAxisTicks = {
+        color: "#667085",
         font: { size: 11 },
         callback: (v) => formatTick(v, valueType),
-      });
+      };
       const labelAxisTicks = (values, truncateAt) => ({
-        color: "#94a3b8",
+        color: "#667085",
         font: { size: 11 },
         maxRotation: spec.type === "line" ? 0 : 40,
         autoSkip: spec.type === "line",
         maxTicksLimit: 12,
         callback: function (value) {
-          const text = values ? values[value] ?? value : this.getLabelForValue(value);
+          const text = values ? values[value] != null ? values[value] : value : this.getLabelForValue(value);
           return truncateAt ? truncate(text, truncateAt) : text;
         },
       });
@@ -159,18 +177,18 @@
       const x = {
         grid: { display: false },
         border: { display: false },
-        ticks: spec.horizontal ? valueAxisTicks() : labelAxisTicks(spec.labels, spec.truncateLabels),
+        ticks: spec.horizontal ? valueAxisTicks : labelAxisTicks(spec.labels, spec.truncateLabels),
       };
       const y = {
         beginAtZero: true,
-        grid: { color: "rgba(148,163,184,0.1)" },
+        grid: { color: "rgba(16, 24, 40, 0.07)" },
         border: { display: false },
-        ticks: spec.horizontal ? labelAxisTicks(spec.labels, spec.truncateLabels) : valueAxisTicks(),
+        ticks: spec.horizontal ? labelAxisTicks(spec.labels, spec.truncateLabels) : valueAxisTicks,
       };
       if (spec.type === "scatter") {
-        x.grid = { color: "rgba(148,163,184,0.1)" };
-        y.title = { display: true, text: "Profit ($)", color: "#94a3b8", font: { size: 11 } };
-        x.title = { display: true, text: "Sales ($)", color: "#94a3b8", font: { size: 11 } };
+        x.grid = { color: "rgba(16, 24, 40, 0.07)" };
+        x.title = { display: true, text: "Sales ($)", color: "#667085", font: { size: 11 } };
+        y.title = { display: true, text: "Profit ($)", color: "#667085", font: { size: 11 } };
       }
       if (spec.horizontal) {
         y.grid = { display: false };
@@ -198,28 +216,28 @@
         makeChart(c, {
           type: "bar",
           labels: regions.map((r) => r.name),
-          datasets: [{ label: "Sales", data: regions.map((r) => r.sales), backgroundColor: ["#6366f1", "#818cf8", "#22d3ee", "#38bdf8"] }],
+          datasets: [{ label: "Sales", data: regions.map((r) => r.sales), backgroundColor: [C.green, C.blue, C.terracotta, C.gold] }],
           valueType: "money",
         }),
       regionProfit: (c) =>
         makeChart(c, {
           type: "bar",
           labels: regionProfit.map((r) => r.name),
-          datasets: [{ label: "Profit", data: regionProfit.map((r) => r.profit), backgroundColor: regionProfit.map((r) => (r.profit < 0 ? "#fb7185" : "#34d399")) }],
+          datasets: [{ label: "Profit", data: regionProfit.map((r) => r.profit), backgroundColor: regionProfit.map((r) => (r.profit < 0 ? C.terracotta : C.green)) }],
           valueType: "money",
         }),
       categorySales: (c) =>
         makeChart(c, {
           type: "doughnut",
           labels: categoriesSales.map((r) => r.name),
-          datasets: [{ label: "Sales", data: categoriesSales.map((r) => r.sales), backgroundColor: ["#6366f1", "#22d3ee", "#fbbf24"], borderColor: "#0b1222", borderWidth: 3 }],
+          datasets: [{ label: "Sales", data: categoriesSales.map((r) => r.sales), backgroundColor: [C.green, C.terracotta, C.gold], borderColor: "#ffffff", borderWidth: 3 }],
           valueType: "money",
         }),
       categoryProfit: (c) =>
         makeChart(c, {
           type: "bar",
           labels: categoriesProfit.map((r) => r.name),
-          datasets: [{ label: "Profit", data: categoriesProfit.map((r) => r.profit), backgroundColor: ["#34d399", "#6366f1", "#fbbf24"] }],
+          datasets: [{ label: "Profit", data: categoriesProfit.map((r) => r.profit), backgroundColor: [C.green, C.blue, C.gold] }],
           valueType: "money",
         }),
       monthly: (c) =>
@@ -227,8 +245,8 @@
           type: "line",
           labels: D.monthly.map((m) => m.label),
           datasets: [
-            { label: "Sales", data: D.monthly.map((m) => m.sales), borderColor: "#818cf8", backgroundColor: "rgba(129,140,248,0.12)", fill: true, pointRadius: 0 },
-            { label: "Profit", data: D.monthly.map((m) => m.profit), borderColor: "#34d399", backgroundColor: "rgba(52,211,153,0.10)", fill: true, pointRadius: 0 },
+            { label: "Sales", data: D.monthly.map((m) => m.sales), borderColor: C.green, backgroundColor: C.greenTint, fill: true, pointRadius: 0 },
+            { label: "Profit", data: D.monthly.map((m) => m.profit), borderColor: C.terracotta, backgroundColor: C.terraTint, fill: true, pointRadius: 0 },
           ],
           valueType: "money",
           legend: true,
@@ -237,14 +255,14 @@
         makeChart(c, {
           type: "doughnut",
           labels: segments.map((r) => r.name),
-          datasets: [{ label: "Sales", data: segments.map((r) => r.sales), backgroundColor: ["#6366f1", "#22d3ee", "#34d399"], borderColor: "#0b1222", borderWidth: 3 }],
+          datasets: [{ label: "Sales", data: segments.map((r) => r.sales), backgroundColor: [C.green, C.blue, C.terracotta], borderColor: "#ffffff", borderWidth: 3 }],
           valueType: "money",
         }),
       categoryOrders: (c) =>
         makeChart(c, {
           type: "bar",
           labels: categoriesOrders.map((r) => r.name),
-          datasets: [{ label: "Orders", data: categoriesOrders.map((r) => r.orders), backgroundColor: ["#fbbf24", "#6366f1", "#22d3ee"] }],
+          datasets: [{ label: "Orders", data: categoriesOrders.map((r) => r.orders), backgroundColor: [C.gold, C.green, C.blue] }],
           valueType: "int",
         }),
       topCustomers: (c) =>
@@ -252,7 +270,7 @@
           type: "bar",
           horizontal: true,
           labels: customers.map((r) => r.name + " (" + r.id + ")"),
-          datasets: [{ label: "Sales", data: customers.map((r) => r.sales), backgroundColor: "#6366f1" }],
+          datasets: [{ label: "Sales", data: customers.map((r) => r.sales), backgroundColor: C.green }],
           valueType: "money",
           truncateLabels: 26,
         }),
@@ -261,7 +279,7 @@
           type: "bar",
           horizontal: true,
           labels: products.map((r) => r.name),
-          datasets: [{ label: "Sales", data: products.map((r) => r.sales), backgroundColor: "#22d3ee" }],
+          datasets: [{ label: "Sales", data: products.map((r) => r.sales), backgroundColor: C.blue }],
           valueType: "money",
           truncateLabels: 30,
         }),
@@ -269,14 +287,14 @@
         makeChart(c, {
           type: "bar",
           labels: D.discount_bands.map((b) => b.band),
-          datasets: [{ label: "Profit", data: D.discount_bands.map((b) => b.profit), backgroundColor: D.discount_bands.map((b) => (b.profit < 0 ? "#fb7185" : "#34d399")) }],
+          datasets: [{ label: "Profit", data: D.discount_bands.map((b) => b.profit), backgroundColor: D.discount_bands.map((b) => (b.profit < 0 ? C.terracotta : C.green)) }],
           valueType: "money",
         }),
       scatter: (c) =>
         makeChart(c, {
           type: "scatter",
           labels: D.scatter.map((p) => p.sales),
-          datasets: [{ label: "Order lines", data: D.scatter.map((p) => ({ x: p.sales, y: p.profit })), backgroundColor: "rgba(129,140,248,0.6)", borderColor: "rgba(129,140,248,0.9)" }],
+          datasets: [{ label: "Order lines", data: D.scatter.map((p) => ({ x: p.sales, y: p.profit })), backgroundColor: "rgba(14, 122, 95, 0.5)", borderColor: "rgba(14, 122, 95, 0.85)" }],
           valueType: "money",
         }),
     };
@@ -315,7 +333,6 @@
     const catProfit = top(D.categories, "profit");
     const topProfitCat = catProfit[0];
     const lowMarginCat = [...D.categories].sort((a, b) => a.margin - b.margin)[0];
-    const catsSales = top(D.categories, "sales");
     const segments = top(D.segments, "sales");
     const modes = top(D.ship_modes, "sales");
     const bestSalesMonth = top(D.monthly, "sales")[0];
@@ -373,9 +390,9 @@
 
     host.innerHTML = items
       .map(
-        (item) =>
-          '<article class="finding"><span class="finding-kicker"><i></i>' + item.kicker +
-          '</span><h3>' + item.title + '</h3><p>' + item.body + "</p></article>"
+        (item, i) =>
+          '<article class="finding"><div class="finding-top"><span class="finding-no">' + String(i + 1).padStart(2, "0") +
+          '</span><span class="finding-kicker">' + item.kicker + '</span></div><h3>' + item.title + "</h3><p>" + item.body + "</p></article>"
       )
       .join("");
   }
@@ -397,8 +414,8 @@
         {
           label: opts.label || "Sales",
           data,
-          backgroundColor: opts.colors || (opts.horizontal ? "#6366f1" : PALETTE),
-          borderColor: opts.colors || "#6366f1",
+          backgroundColor: opts.colors || (opts.horizontal ? C.green : PALETTE),
+          borderColor: opts.colors || C.green,
         },
       ],
       valueType: opts.valueType || "money",
@@ -430,7 +447,7 @@
       html:
         "<p>The overall profit margin is <b>" + fmtPct(S.profit_margin) + "</b>. <b>" + regions[0].name + "</b> has the best regional margin at <b>" +
         regions[0].margin + "%</b>. <b>" + regions[regions.length - 1].name + "</b> has the lowest at <b>" + regions[regions.length - 1].margin + "%</b>.</p>",
-      chart: barSpec(regions.map((r) => r.name), regions.map((r) => r.margin), { label: "Profit margin", valueType: "percent", colors: ["#34d399", "#6366f1", "#22d3ee", "#fbbf24"] }),
+      chart: barSpec(regions.map((r) => r.name), regions.map((r) => r.margin), { label: "Profit margin", valueType: "percent", colors: [C.green, C.blue, C.terracotta, C.gold] }),
     };
   }
 
@@ -444,14 +461,14 @@
           "<p><b>" + byProfit[0].name + "</b> earns the most profit: <b>" + fmtMoney(byProfit[0].profit) + "</b> at a " + byProfit[0].margin +
           "% margin. It also has the highest profit per order (" + fmtMoney(byProfit[0].profit / byProfit[0].orders) + "). <b>" +
           byProfit[byProfit.length - 1].name + "</b> is last with " + fmtMoney(byProfit[byProfit.length - 1].profit) + ".</p>",
-        chart: barSpec(byProfit.map((r) => r.name), byProfit.map((r) => r.profit), { label: "Profit", colors: byProfit.map((r) => (r.profit < 0 ? "#fb7185" : "#34d399")) }),
+        chart: barSpec(byProfit.map((r) => r.name), byProfit.map((r) => r.profit), { label: "Profit", colors: [C.green, C.blue, C.terracotta, C.gold] }),
       };
     }
     return {
       html:
         "<p><b>" + regions[0].name + "</b> leads with <b>" + fmtMoney(regions[0].sales) + "</b> — " + share(regions[0].sales, S.total_sales) +
         " of total sales. " + regions[1].name + " follows with " + fmtMoney(regions[1].sales) + " (" + share(regions[1].sales, S.total_sales) + ").</p>",
-      chart: barSpec(regions.map((r) => r.name), regions.map((r) => r.sales), { label: "Sales", colors: ["#6366f1", "#818cf8", "#22d3ee", "#38bdf8"] }),
+      chart: barSpec(regions.map((r) => r.name), regions.map((r) => r.sales), { label: "Sales", colors: [C.green, C.blue, C.terracotta, C.gold] }),
     };
   }
 
@@ -463,7 +480,7 @@
           "<p><b>" + rows[0].name + "</b> generates the highest profit: <b>" + fmtMoney(rows[0].profit) + "</b> (" + rows[0].margin +
           "% margin). " + rows[1].name + " earns " + fmtMoney(rows[1].profit) + " and " + rows[2].name + " earns " + fmtMoney(rows[2].profit) +
           " (" + rows[2].margin + "% margin).</p>",
-        chart: barSpec(rows.map((r) => r.name), rows.map((r) => r.profit), { label: "Profit", colors: ["#34d399", "#6366f1", "#fbbf24"] }),
+        chart: barSpec(rows.map((r) => r.name), rows.map((r) => r.profit), { label: "Profit", colors: [C.green, C.blue, C.gold] }),
       };
     }
     if (/order/.test(q)) {
@@ -472,7 +489,7 @@
         html:
           "<p><b>" + rows[0].name + "</b> appears in the most orders: <b>" + fmtInt(rows[0].orders) + "</b>. " + rows[1].name + " appears in " +
           fmtInt(rows[1].orders) + " orders and " + rows[2].name + " in " + fmtInt(rows[2].orders) + ". An order with items from two categories counts in both.</p>",
-        chart: barSpec(rows.map((r) => r.name), rows.map((r) => r.orders), { label: "Orders", valueType: "int", colors: ["#fbbf24", "#6366f1", "#22d3ee"] }),
+        chart: barSpec(rows.map((r) => r.name), rows.map((r) => r.orders), { label: "Orders", valueType: "int", colors: [C.gold, C.green, C.blue] }),
       };
     }
     const rows = top(D.categories, "sales");
@@ -483,7 +500,7 @@
       chart: {
         type: "doughnut",
         labels: rows.map((r) => r.name),
-        datasets: [{ label: "Sales", data: rows.map((r) => r.sales), backgroundColor: ["#6366f1", "#22d3ee", "#fbbf24"], borderColor: "#0b1222", borderWidth: 3 }],
+        datasets: [{ label: "Sales", data: rows.map((r) => r.sales), backgroundColor: [C.green, C.terracotta, C.gold], borderColor: "#ffffff", borderWidth: 3 }],
         valueType: "money",
       },
     };
@@ -497,7 +514,7 @@
         html:
           "<p>" + (losers.length ? "<b>" + losers[0].name + "</b> has the lowest profit: <b>" + fmtMoney(losers[0].profit) + "</b>. " : "") +
           "Loss-making sub-categories: " + D.sub_categories.filter((r) => r.profit < 0).map((r) => "<b>" + r.name + "</b> (" + fmtMoney(r.profit) + ")").join(", ") + ".</p>",
-        chart: barSpec(rows.map((r) => r.name), rows.map((r) => r.profit), { label: "Profit", colors: rows.map((r) => (r.profit < 0 ? "#fb7185" : "#6366f1")), horizontal: true, truncateLabels: 22 }),
+        chart: barSpec(rows.map((r) => r.name), rows.map((r) => r.profit), { label: "Profit", colors: rows.map((r) => (r.profit < 0 ? C.terracotta : C.green)), horizontal: true, truncateLabels: 22 }),
       };
     }
     const rows = top(D.sub_categories, "sales").slice(0, 10);
@@ -521,14 +538,13 @@
       chart: {
         type: "doughnut",
         labels: rows.map((r) => r.name),
-        datasets: [{ label: "Sales", data: rows.map((r) => r.sales), backgroundColor: ["#6366f1", "#22d3ee", "#34d399"], borderColor: "#0b1222", borderWidth: 3 }],
+        datasets: [{ label: "Sales", data: rows.map((r) => r.sales), backgroundColor: [C.green, C.blue, C.terracotta], borderColor: "#ffffff", borderWidth: 3 }],
         valueType: "money",
       },
     };
   }
 
   function answerShipping(q) {
-    const rows = top(D.ship_modes, "sales");
     if (/profit/.test(q)) {
       const byProfit = top(D.ship_modes, "profit");
       return {
@@ -536,7 +552,7 @@
           "<p><b>" + byProfit[0].name + "</b> generates the most profit: <b>" + fmtMoney(byProfit[0].profit) + "</b>. " + byProfit[1].name +
           " earns " + fmtMoney(byProfit[1].profit) + ", " + byProfit[2].name + " earns " + fmtMoney(byProfit[2].profit) + " and " + byProfit[3].name +
           " earns " + fmtMoney(byProfit[3].profit) + ".</p>",
-        chart: barSpec(byProfit.map((r) => r.name), byProfit.map((r) => r.profit), { label: "Profit", colors: ["#34d399", "#6366f1", "#22d3ee", "#fbbf24"] }),
+        chart: barSpec(byProfit.map((r) => r.name), byProfit.map((r) => r.profit), { label: "Profit", colors: [C.green, C.blue, C.terracotta, C.gold] }),
       };
     }
     const byOrders = top(D.ship_modes, "orders");
@@ -544,7 +560,7 @@
       html:
         "<p><b>" + byOrders[0].name + "</b> is used the most: <b>" + fmtInt(byOrders[0].orders) + "</b> orders (" + share(byOrders[0].orders, S.total_orders) +
         ") and " + fmtMoney(byOrders[0].sales) + " in sales. Same Day is the least used at " + fmtInt(byOrders[byOrders.length - 1].orders) + " orders.</p>",
-      chart: barSpec(byOrders.map((r) => r.name), byOrders.map((r) => r.orders), { label: "Orders", valueType: "int", colors: ["#6366f1", "#22d3ee", "#34d399", "#fbbf24"] }),
+      chart: barSpec(byOrders.map((r) => r.name), byOrders.map((r) => r.orders), { label: "Orders", valueType: "int", colors: [C.green, C.blue, C.terracotta, C.gold] }),
     };
   }
 
@@ -557,7 +573,7 @@
         html:
           "<p><b>" + byProfit[0].name + "</b> is the most profitable state with <b>" + fmtMoney(byProfit[0].profit) + "</b>. " + byProfit[1].name +
           " earns " + fmtMoney(byProfit[1].profit) + ". <b>" + worst.name + "</b> has the biggest loss: " + fmtMoney(worst.profit) + ".</p>",
-        chart: barSpec(byProfit.map((r) => r.name), byProfit.map((r) => r.profit), { label: "Profit", colors: byProfit.map((r) => (r.profit < 0 ? "#fb7185" : "#34d399")), horizontal: true, truncateLabels: 18 }),
+        chart: barSpec(byProfit.map((r) => r.name), byProfit.map((r) => r.profit), { label: "Profit", colors: byProfit.map((r) => (r.profit < 0 ? C.terracotta : C.green)), horizontal: true, truncateLabels: 18 }),
       };
     }
     return {
@@ -604,7 +620,7 @@
         html:
           "<p><b>" + rows[0].name + "</b> is the most profitable sub-category at <b>" + fmtMoney(rows[0].profit) + "</b>, followed by " + rows[1].name +
           " (" + fmtMoney(rows[1].profit) + ") and " + rows[2].name + " (" + fmtMoney(rows[2].profit) + ").</p>",
-        chart: barSpec(rows.map((r) => r.name), rows.map((r) => r.profit), { label: "Profit", horizontal: true, truncateLabels: 20, colors: "#34d399" }),
+        chart: barSpec(rows.map((r) => r.name), rows.map((r) => r.profit), { label: "Profit", horizontal: true, truncateLabels: 20 }),
       };
     }
     const rows = D.top_products;
@@ -612,7 +628,7 @@
       html:
         "<p><b>" + rows[0].name + "</b> is the best-selling product with <b>" + fmtMoney(rows[0].sales) + "</b> in sales and " + fmtMoney(rows[0].profit) +
         " profit. " + rows[1].name + " is second with " + fmtMoney(rows[1].sales) + ".</p>",
-      chart: barSpec(rows.map((r) => r.name), rows.map((r) => r.sales), { label: "Sales", horizontal: true, truncateLabels: 28, colors: "#22d3ee" }),
+      chart: barSpec(rows.map((r) => r.name), rows.map((r) => r.sales), { label: "Sales", horizontal: true, truncateLabels: 28, colors: C.blue }),
     };
   }
 
@@ -625,7 +641,7 @@
       html:
         "<p>Discounts hurt profit. Lines with <b>no discount</b> earn <b>" + fmtMoney(zero.profit) + "</b> profit. Every band above 20% loses money; together they lose <b>" +
         fmtMoney(Math.abs(badProfit)) + "</b>. The average discount in the data is <b>" + S.avg_discount + "%</b>.</p>",
-      chart: barSpec(rows.map((b) => b.band), rows.map((b) => b.profit), { label: "Profit", colors: rows.map((b) => (b.profit < 0 ? "#fb7185" : "#34d399")) }),
+      chart: barSpec(rows.map((b) => b.band), rows.map((b) => b.profit), { label: "Profit", colors: rows.map((b) => (b.profit < 0 ? C.terracotta : C.green)) }),
     };
   }
 
@@ -635,7 +651,7 @@
       html:
         "<p>Average discount by category: " + rows.map((r) => "<b>" + r.name + "</b> " + r.avg_discount + "%").join(", ") +
         ". The overall average discount is <b>" + S.avg_discount + "%</b>.</p>",
-      chart: barSpec(rows.map((r) => r.name), rows.map((r) => r.avg_discount), { label: "Average discount", valueType: "percent", colors: ["#fb7185", "#fbbf24", "#6366f1"] }),
+      chart: barSpec(rows.map((r) => r.name), rows.map((r) => r.avg_discount), { label: "Average discount", valueType: "percent", colors: [C.terracotta, C.gold, C.green] }),
     };
   }
 
@@ -652,8 +668,8 @@
         type: "line",
         labels: D.monthly.map((m) => m.label),
         datasets: [
-          { label: "Sales", data: D.monthly.map((m) => m.sales), borderColor: "#818cf8", backgroundColor: "rgba(129,140,248,0.12)", fill: true, pointRadius: 0 },
-          { label: "Profit", data: D.monthly.map((m) => m.profit), borderColor: "#34d399", backgroundColor: "rgba(52,211,153,0.10)", fill: true, pointRadius: 0 },
+          { label: "Sales", data: D.monthly.map((m) => m.sales), borderColor: C.green, backgroundColor: C.greenTint, fill: true, pointRadius: 0 },
+          { label: "Profit", data: D.monthly.map((m) => m.profit), borderColor: C.terracotta, backgroundColor: C.terraTint, fill: true, pointRadius: 0 },
         ],
         valueType: "money",
         legend: true,
@@ -668,7 +684,7 @@
       html:
         "<p><b>" + worst.label + "</b> has the lowest profit: <b>" + fmtMoney(worst.profit) + "</b> on " + fmtMoney(worst.sales) + " in sales across " +
         fmtInt(worst.orders) + " orders.</p>",
-      chart: barSpec(rows.map((m) => m.label), rows.map((m) => m.profit), { label: "Profit", colors: rows.map((m) => (m.profit < 0 ? "#fb7185" : "#fbbf24")), horizontal: true }),
+      chart: barSpec(rows.map((m) => m.label), rows.map((m) => m.profit), { label: "Profit", colors: rows.map((m) => (m.profit < 0 ? C.terracotta : C.gold)), horizontal: true }),
     };
   }
 
@@ -679,7 +695,7 @@
       html:
         "<p><b>" + fmtInt(S.loss_lines) + " order lines</b> lost money, for a total loss of <b>" + fmtMoney(Math.abs(S.loss_total)) + "</b>. The loss-making sub-categories are " +
         losers.map((r) => "<b>" + r.name + "</b> (" + fmtMoney(r.profit) + ")").join(", ") + ". High discounts on Tables and Bookcases are the main cause.</p>",
-      chart: barSpec(rows.map((r) => r.name), rows.map((r) => r.profit), { label: "Profit", colors: rows.map((r) => (r.profit < 0 ? "#fb7185" : "#6366f1")), horizontal: true, truncateLabels: 20 }),
+      chart: barSpec(rows.map((r) => r.name), rows.map((r) => r.profit), { label: "Profit", colors: rows.map((r) => (r.profit < 0 ? C.terracotta : C.green)), horizontal: true, truncateLabels: 20 }),
     };
   }
 
@@ -693,7 +709,7 @@
       chart: {
         type: "scatter",
         labels: pts.map((p) => p.sales),
-        datasets: [{ label: "Order lines", data: pts.map((p) => ({ x: p.sales, y: p.profit })), backgroundColor: "rgba(129,140,248,0.6)", borderColor: "rgba(129,140,248,0.9)" }],
+        datasets: [{ label: "Order lines", data: pts.map((p) => ({ x: p.sales, y: p.profit })), backgroundColor: "rgba(14, 122, 95, 0.5)", borderColor: "rgba(14, 122, 95, 0.85)" }],
         valueType: "money",
       },
     };
@@ -735,13 +751,13 @@
         "</b> in sales, <b>" + fmtMoney(S.total_profit) + "</b> profit (<b>" + fmtPct(S.profit_margin) + "</b> margin), <b>" + fmtInt(S.total_orders) +
         "</b> orders and <b>" + fmtInt(S.total_quantity) + "</b> items. <b>" + regions[0].name + "</b> leads sales, <b>" + cats[0].name +
         "</b> leads categories, and <b>" + bestMonth.label + "</b> is the strongest month. The biggest risk: discounts above 20% lose money.</p>",
-      chart: barSpec(regions.map((r) => r.name), regions.map((r) => r.sales), { label: "Sales", colors: ["#6366f1", "#818cf8", "#22d3ee", "#38bdf8"] }),
+      chart: barSpec(regions.map((r) => r.name), regions.map((r) => r.sales), { label: "Sales", colors: [C.green, C.blue, C.terracotta, C.gold] }),
     };
   }
 
   function answerGreeting() {
     return {
-      html: "<p>Hello! Ask me about sales, profit, orders, customers, products, regions, categories or discounts. Try a suggestion below, or ask in your own words.</p>",
+      html: "<p>Hello! Ask me about sales, profit, orders, customers, products, regions, categories or discounts. Pick an example question on the left, or ask in your own words.</p>",
     };
   }
 
@@ -800,7 +816,6 @@
     avatar.className = "msg-avatar";
     avatar.setAttribute("aria-hidden", "true");
     avatar.textContent = role === "user" ? "You" : "M";
-    if (role === "user") avatar.style.fontSize = "10px";
 
     const body = document.createElement("div");
     body.className = "msg-body";

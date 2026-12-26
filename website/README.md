@@ -8,7 +8,7 @@ A static demo of MetricMind. It runs in the browser and needs no server or API k
 
 - **Overview** — total sales, profit, margin, orders and items sold.
 - **Ask MetricMind** — a question box that answers questions about sales, profit, orders, customers, products, regions, categories, segments, shipping, states, cities and discounts, with a chart and a short explanation.
-- **Analytics** — ten charts: sales and profit by region, sales and profit by category, orders by category, monthly sales and profit, sales by segment, top 10 customers, top 10 products, profit by discount band and sales vs profit.
+- **Analytics** — eleven charts: sales and profit by region, sales and profit by category, orders by category, monthly sales and profit, sales by segment, top 10 customers, top 10 products, profit by discount band and sales vs profit.
 - **Report** — six findings computed from the data.
 - **How it works** — the full MetricMind stack and team credits.
 
