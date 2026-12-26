@@ -11,7 +11,7 @@ The site is a single-page workspace with a left sidebar of cards:
 - **Dashboard** — total sales, profit, margin, orders and items sold, an answer preview and links to the other views.
 - **Ask AI** — a question workspace that answers questions about sales, profit, orders, customers, products, regions, categories, segments, shipping, states, cities and discounts, with a chart and a short explanation.
 - **Analytics** — eleven charts: sales and profit by region, sales and profit by category, orders by category, monthly sales and profit, sales by segment, top 10 customers, top 10 products, profit by discount band and sales vs profit.
-- **Reports** — six findings computed from the data. Download the full report as a PDF file, download the report data as CSV, or print it.
+- **Reports** — six findings computed from the data. Download the full report as a PDF file (findings, six main charts, and region, category and customer tables), download the report data as CSV, or print it.
 - **History** — the last 50 questions asked in the workspace, saved in this browser. Ask any question again with one click, or clear the list.
 - **Import / Export** — export the full dataset as CSV, export a summary as JSON, or import a CSV file. On import, the browser rebuilds the dashboard, charts, report and answers from the new rows. A reset button brings back the original dataset.
 - **Stack** — the full MetricMind stack and team credits.
@@ -58,5 +58,6 @@ The site is hosted on Freebuff Sites. The manifest is [`deploy.json`](../deploy.
 - This demo answers a fixed set of business question patterns. It does not call an LLM.
 - History uses browser local storage. It is not sent to a server.
 - Imported data lives only in the open page. Reloading the page brings back the original dataset.
+- The PDF report draws six main charts with Chart.js as images: sales by region, sales by category, monthly sales and profit, profit by category, sales by segment and profit by discount band. If the chart library does not load, those charts are left out of the PDF.
 - The full stack (PostgreSQL, dbt, Cube.dev, FastAPI backend and Python AI agent) lives in the rest of the repository and runs locally.
 - Amounts are in US dollars, the currency of the Global Superstore dataset.

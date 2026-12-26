@@ -138,7 +138,7 @@
   const charts = {};
   let chartObserver = null;
 
-  function makeChart(canvas, spec) {
+  function makeChart(canvas, spec, extra) {
     if (!window.Chart) {
       const note = document.createElement("p");
       note.textContent = "The chart library did not load. The numbers are in the text.";
@@ -253,6 +253,9 @@
       options.scales = { x, y };
     }
 
+    if (extra && extra.animation === false) options.animation = false;
+    if (extra && extra.devicePixelRatio) options.devicePixelRatio = extra.devicePixelRatio;
+
     return new Chart(canvas, { type: spec.type, data: { labels: spec.labels, datasets }, options });
   }
 
@@ -365,6 +368,36 @@
       const r = canvas.getBoundingClientRect();
       if (r.width > 0 && r.height > 0 && r.top < window.innerHeight + 260 && r.bottom > -260) drawChart(canvas);
     });
+  }
+
+  /* Draw a chart off-screen and return it as an image for the PDF report. */
+  function renderChartImage(name, cssW, cssH) {
+    if (!window.Chart) return null;
+    const spec = chartSpec(name);
+    if (!spec) return null;
+    const host = document.createElement("div");
+    host.setAttribute("aria-hidden", "true");
+    host.style.cssText = "position:fixed;left:-10000px;top:0;width:" + cssW + "px;height:" + cssH + "px;pointer-events:none;opacity:0;";
+    const canvas = document.createElement("canvas");
+    host.appendChild(canvas);
+    document.body.appendChild(host);
+    let chart = null;
+    try {
+      chart = makeChart(canvas, spec, { animation: false, devicePixelRatio: 2 });
+      if (!chart) return null;
+      chart.draw();
+      const ctx = canvas.getContext("2d");
+      ctx.save();
+      ctx.globalCompositeOperation = "destination-over";
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.restore();
+      // JPEG keeps the PDF small; the white background is already painted behind the chart.
+      return { data: canvas.toDataURL("image/jpeg", 0.92), width: canvas.width, height: canvas.height };
+    } finally {
+      if (chart) chart.destroy();
+      host.remove();
+    }
   }
 
   function setupCharts() {
@@ -1319,6 +1352,62 @@
       write(body, { font: "helvetica", size: 9, color: COL.body, lineHeight: 12.6 });
       y += 12;
     });
+
+    // Main charts from the Analytics view
+    const gap = 16;
+    const half = (W - gap) / 2;
+    function chartRow(blocks) {
+      const heights = blocks.map((b) => 17 + (b.note ? 11 : 0) + b.cssH * (b.widthPt / b.cssW) + 14);
+      const rowH = Math.max.apply(null, heights);
+      if (y + rowH > bottom) newPage();
+      let x = M;
+      blocks.forEach((b) => {
+        const topY = y;
+        doc.setFont("times", "normal");
+        doc.setFontSize(12.5);
+        color(COL.ink);
+        doc.text(pdfText(b.title), x, topY + 11);
+        let imgTop = topY + 17;
+        if (b.note) {
+          doc.setFont("helvetica", "normal");
+          doc.setFontSize(7.6);
+          color(COL.muted);
+          doc.text(pdfText(b.note), x, topY + 22);
+          imgTop += 11;
+        }
+        const hPt = b.cssH * (b.widthPt / b.cssW);
+        const img = renderChartImage(b.name, b.cssW, b.cssH);
+        if (img) {
+          doc.addImage(img.data, "JPEG", x, imgTop, b.widthPt, hPt);
+        } else {
+          doc.setFont("helvetica", "normal");
+          doc.setFontSize(8);
+          color(COL.muted);
+          doc.text("This chart could not be drawn in the PDF.", x, imgTop + 24);
+        }
+        x += b.widthPt + gap;
+      });
+      y += rowH;
+    }
+
+    const firstRowH = 17 + 190 * (half / 260) + 14;
+    if (y + 54 + firstRowH > bottom) newPage();
+    sectionHeading("Charts");
+    const monthsNote = D.monthly.length
+      ? D.monthly.length + " months, " + D.monthly[0].label + " to " + D.monthly[D.monthly.length - 1].label
+      : "";
+    chartRow([
+      { title: "Sales by region", name: "regionSales", widthPt: half, cssW: 260, cssH: 190 },
+      { title: "Sales by category", name: "categorySales", widthPt: half, cssW: 260, cssH: 190 },
+    ]);
+    chartRow([{ title: "Monthly sales and profit", name: "monthly", note: monthsNote, widthPt: W, cssW: 500, cssH: 210 }]);
+    chartRow([
+      { title: "Profit by category", name: "categoryProfit", widthPt: half, cssW: 260, cssH: 190 },
+      { title: "Sales by segment", name: "segment", widthPt: half, cssW: 260, cssH: 190 },
+    ]);
+    chartRow([
+      { title: "Profit by discount band", name: "discount", note: "Bands above 20% lose money", widthPt: W, cssW: 500, cssH: 180 },
+    ]);
 
     // Tables
     table(
