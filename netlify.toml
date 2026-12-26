@@ -1,0 +1,7 @@
+# Netlify settings for the hosted MetricMind demo.
+# Netlify copies the website folder to "dist" and publishes only that folder.
+# Development-only files stay out of the deploy: README.md, SITE_ID.txt, build_data.py.
+
+[build]
+  command = "rm -rf dist && cp -r website dist && rm -f dist/README.md dist/SITE_ID.txt dist/build_data.py"
+  publish = "dist"

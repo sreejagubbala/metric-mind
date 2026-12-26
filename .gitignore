@@ -48,3 +48,6 @@ out/
 
 # Database
 *.sqlite3
+
+# Netlify build output
+dist/
