@@ -183,7 +183,7 @@
           <a class="quick-card" href="#reports">
             <span class="quick-no">04</span>
             <strong>Read the report</strong>
-            <p>Six findings from the data, ready to download or print as a PDF.</p>
+            <p>Six findings from the data, ready to download as a PDF or print.</p>
             <span class="quick-link">Open Reports →</span>
           </a>
         </div>
@@ -337,8 +337,8 @@
             <h2>What the data <em>is telling you.</em></h2>
           </div>
           <p class="section-note">
-            Six findings generated from the dataset. Download the full report
-            to share it, or print it and save it as a PDF.
+            Six findings generated from the dataset. Download a PDF report to
+            share it, download the numbers as CSV, or print it.
           </p>
         </div>
 
@@ -349,7 +349,7 @@
           </div>
           <div class="report-actions">
             <button type="button" class="btn btn-ink btn-sm" id="btnDownloadReport">
-              Download report
+              Download PDF
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 11l5 5 5-5M5 20h14"/></svg>
             </button>
             <button type="button" class="btn btn-line btn-sm" id="btnDownloadReportCsv">Report data (CSV)</button>
@@ -512,6 +512,7 @@
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.2/dist/jspdf.umd.min.js"></script>
 <script src="data.js"></script>
 <script src="app.js"></script>
 </body>

@@ -11,12 +11,14 @@ The site is a single-page workspace with a left sidebar of cards:
 - **Dashboard** — total sales, profit, margin, orders and items sold, an answer preview and links to the other views.
 - **Ask AI** — a question workspace that answers questions about sales, profit, orders, customers, products, regions, categories, segments, shipping, states, cities and discounts, with a chart and a short explanation.
 - **Analytics** — eleven charts: sales and profit by region, sales and profit by category, orders by category, monthly sales and profit, sales by segment, top 10 customers, top 10 products, profit by discount band and sales vs profit.
-- **Reports** — six findings computed from the data. Download the full report as a standalone HTML file, download the report data as CSV, or print and save it as a PDF.
+- **Reports** — six findings computed from the data. Download the full report as a PDF file, download the report data as CSV, or print it.
 - **History** — the last 50 questions asked in the workspace, saved in this browser. Ask any question again with one click, or clear the list.
 - **Import / Export** — export the full dataset as CSV, export a summary as JSON, or import a CSV file. On import, the browser rebuilds the dashboard, charts, report and answers from the new rows. A reset button brings back the original dataset.
 - **Stack** — the full MetricMind stack and team credits.
 
 The answers, charts and findings use the real `datasets/processed/clean_global_superstore.csv` file. `dataset.csv` is a copy of it, used for the CSV export.
+
+PDF reports are built in the browser with jsPDF. Chart.js and jsPDF both load from jsDelivr.
 
 ## Import rules
 
@@ -33,7 +35,7 @@ An imported CSV needs the columns `order_date`, `sales` and `profit`. Optional c
 | --- | --- |
 | `index.html` | Workspace shell, sidebar and views |
 | `styles.css` | Styles, responsive layout and print styles |
-| `app.js` | Views, charts, answers, findings, history, reports, import/export |
+| `app.js` | Views, charts, answers, findings, history, PDF report, CSV report, import/export |
 | `data.js` | Generated data (summary, groups, monthly, top lists, discount bands, sample) |
 | `dataset.csv` | Copy of the cleaned dataset, served for CSV export |
 | `build_data.py` | Rebuilds `data.js` from the processed dataset |
