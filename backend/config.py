@@ -23,8 +23,8 @@ VERSION = "1.0.0"
 # ============================================================
 
 DATABASE_URL = os.getenv(
-    "DATABASE_URL",
-    "postgresql+psycopg2://postgres:Venkat%402026@localhost:5432/metricmind",
+    "DATABASE_URL",  # set this in .env; do not commit real passwords
+    "postgresql+psycopg2://postgres:postgres@localhost:5432/metricmind",
 )
 
 # ============================================================

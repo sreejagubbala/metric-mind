@@ -1,0 +1,4 @@
+siteId=bf24a744-af14-4c60-9a79-378d476e0976
+name=MetricMind
+production=https://metricmind-4l9r8e.freebuff.site
+preview=https://metricmind-4l9r8e-preview.freebuff.site
